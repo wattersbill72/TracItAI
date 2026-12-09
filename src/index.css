@@ -24,3 +24,33 @@
 body {
   @apply bg-white text-brand-slate-900 dark:bg-brand-slate-900 dark:text-brand-slate-50;
 }
+
+/*
+ * Phones and touch screens (Issue 051).
+ * - 16px inputs: iOS Safari zooms the page on focus below that.
+ * - 44px tap targets for buttons and form controls, whatever size class they carry.
+ * Unlayered on purpose: it must win over Tailwind's utilities (h-8, h-9, text-sm).
+ */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  button,
+  [role='button'],
+  summary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
