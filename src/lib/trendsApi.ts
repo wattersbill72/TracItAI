@@ -82,3 +82,21 @@ export const trendsApi = {
   generate: () => api.post<{ generated: number }>('/api/trends/generate-insights', {}),
   dismiss: (id: string) => api.delete<{ success: boolean }>(`/api/trends/patterns/${id}`),
 }
+
+export interface ContextStats {
+  shots: number
+  pullRate: number
+  earlyReleaseRate: number
+  avgDistance: number | null
+  topTag: string | null
+}
+export interface ClubComparison {
+  club: string
+  range: ContextStats
+  course: ContextStats
+  enough: boolean
+  gaps: { metric: 'pull' | 'early_release'; range: number; course: number }[]
+}
+export const compareApi = {
+  clubs: () => api.get<{ clubs: ClubComparison[] }>('/api/trends/compare').then((r) => r.clubs),
+}

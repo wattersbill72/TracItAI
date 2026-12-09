@@ -57,6 +57,7 @@ export async function addRangeShot(userId: string, sessionId: string, body: Rang
     sessionId,
     shotNumber: await nextShotNumber(userId, sessionId),
     club: body.club,
+    distanceYards: body.distanceYards == null ? null : body.distanceYards.toFixed(1),
     drill: body.drill || null,
     swingThoughts: body.swingThoughts || null,
     entryMethod: 'form',

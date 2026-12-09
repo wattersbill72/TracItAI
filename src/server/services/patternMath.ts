@@ -8,7 +8,7 @@ export type Severity = 'alert' | 'insight' | 'info'
 export interface Pattern {
   /** Stable identity for dedupe and the 30-day dismissal window. */
   key: string
-  insightType: 'cause_effect' | 'back_nine' | 'mental_gap' | 'club_outlier' | 'improvement'
+  insightType: 'cause_effect' | 'back_nine' | 'mental_gap' | 'club_outlier' | 'improvement' | 'practice_gap'
   severity: Severity
   title: string
   description: string

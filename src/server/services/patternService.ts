@@ -2,6 +2,8 @@ import { and, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { CAUSE_CATEGORIES, EFFECT_CATEGORIES, MISHIT_KEYS } from '../../lib/tags'
 import { db } from '../db'
 import { patternInsights, sessions, shotTags, shots } from '../db/schema'
+import { loadContexts } from './comparisonService'
+import { practiceGapPatterns } from './comparisonMath'
 import { detectAll, type Pattern, type PatternShot } from './patternMath'
 import { notDraft } from './shotService'
 
@@ -18,7 +20,7 @@ async function loadPatternShots(userId: string): Promise<PatternShot[]> {
   const rounds = await db
     .select({ id: sessions.id, date: sessions.sessionDate })
     .from(sessions)
-    .where(and(eq(sessions.userId, userId), eq(sessions.type, 'round'), gte(sessions.sessionDate, since)))
+    .where(and(eq(sessions.userId, userId), eq(sessions.type, 'round'), isNull(sessions.deletedAt), gte(sessions.sessionDate, since)))
   if (!rounds.length) return []
   const dateOf = new Map(rounds.map((r) => [r.id, r.date]))
   const rows = await db
@@ -57,7 +59,9 @@ export async function generateInsights(userId: string): Promise<number> {
     .from(patternInsights)
     .where(and(eq(patternInsights.userId, userId), gte(patternInsights.dismissedAt, cutoff)))
   const blocked = new Set(dismissed.map((d) => d.key))
-  const found: Pattern[] = detectAll(await loadPatternShots(userId), CAUSE_CATEGORIES, EFFECT_CATEGORIES, NEGATIVE_TAGS)
+  const since = new Date(Date.now() - WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10)
+  // Practice-gap cards use their own 5-shot floor per context (Issue 048), not the 15-shot floor of the other types.
+  const found: Pattern[] = [...detectAll(await loadPatternShots(userId), CAUSE_CATEGORIES, EFFECT_CATEGORIES, NEGATIVE_TAGS), ...practiceGapPatterns(await loadContexts(userId, undefined, since))]
     .filter((p) => !blocked.has(p.key))
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || b.metricValue - a.metricValue)
     .slice(0, MAX_CARDS)

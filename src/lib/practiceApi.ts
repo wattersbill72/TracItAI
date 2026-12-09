@@ -34,7 +34,7 @@ export const listSessions = (params: Record<string, string>) => api.get<SessionP
 export const createPractice = (body: { type: PracticeType; sessionDate: string; intention?: string; camerasConfigured?: boolean }) =>
   api.post<{ session: { id: string } }>('/api/sessions', body)
 export const getPractice = (id: string) => api.get<PracticeSession>(`/api/sessions/${id}`)
-export const addRangeShot = (id: string, body: { club: string; drill?: string; swingThoughts?: string }) => api.post<{ id: string }>(`/api/sessions/${id}/practice-shots`, body)
+export const addRangeShot = (id: string, body: { club: string; distanceYards?: number; drill?: string; swingThoughts?: string }) => api.post<{ id: string }>(`/api/sessions/${id}/practice-shots`, body)
 export const addShortGameShot = (id: string, body: { shotType: string; club: string; distance: number; made: boolean; swingThoughts?: string }) =>
   api.post<{ id: string }>(`/api/sessions/${id}/practice-shots`, body)
 export const deletePracticeShot = (id: string, shotId: string) => api.delete<{ success: boolean }>(`/api/sessions/${id}/practice-shots?shotId=${shotId}`)

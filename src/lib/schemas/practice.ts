@@ -28,6 +28,7 @@ export const createPracticeSchema = z.object({
 
 export const rangeShotSchema = z.object({
   club,
+  distanceYards: z.number().min(0).max(400).nullish(),
   drill: z.string().trim().max(120).nullish(),
   swingThoughts: z.string().trim().max(300).nullish(),
 })

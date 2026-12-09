@@ -188,7 +188,10 @@ export default function TrendsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Trends</h1>
+        <div className="flex items-baseline gap-4">
+          <h1 className="text-2xl font-bold">Trends</h1>
+          <Link to="/compare" className="text-sm underline">Range vs course</Link>
+        </div>
         <div className={cn('flex flex-wrap items-center gap-2', !enabled && s && 'pointer-events-none opacity-50')} title={!enabled && s ? `Log ${MIN_ROUNDS} rounds to unlock trends` : undefined}>
           <div role="group" aria-label="Date range" className="inline-flex overflow-hidden rounded-lg border border-brand-slate-100 dark:border-brand-slate-700">
             {RANGES.map((r) => (

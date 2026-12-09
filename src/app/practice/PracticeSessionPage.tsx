@@ -27,11 +27,13 @@ function RangeEntry({ id }: { id: string }) {
   const [club, setClub] = useState<string | null>(null)
   const [drill, setDrill] = useState('')
   const [thought, setThought] = useState('')
+  const [yards, setYards] = useState('')
   const add = useMutation({
-    mutationFn: () => addRangeShot(id, { club: club as string, drill: drill.trim() || undefined, swingThoughts: thought.trim() || undefined }),
+    mutationFn: () => addRangeShot(id, { club: club as string, distanceYards: yards === '' ? undefined : Number(yards), drill: drill.trim() || undefined, swingThoughts: thought.trim() || undefined }),
     onSuccess: () => {
       rememberClub(club as string)
       setThought('')
+      setYards('')
       refresh()
     },
   })
@@ -42,6 +44,7 @@ function RangeEntry({ id }: { id: string }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <Input label="Drill or intention" value={drill} maxLength={120} placeholder="Ball back, hands ahead" onChange={(e) => setDrill(e.target.value)} />
         <Input label="Swing thought" value={thought} maxLength={300} onChange={(e) => setThought(e.target.value)} />
+        <Input label="Distance, yards (optional)" type="number" inputMode="numeric" min={0} max={400} value={yards} onChange={(e) => setYards(e.target.value)} />
       </div>
       {add.isError && <Alert variant="error">The shot was not saved. Try again.</Alert>}
       <Button disabled={!club} loading={add.isPending} onClick={() => add.mutate()}>Add shot</Button>
@@ -172,6 +175,7 @@ export default function PracticeSessionPage() {
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-brand-slate-500">
           <Badge variant="gray">{shots.length} shot{shots.length === 1 ? '' : 's'}</Badge>
           <span>{clipCount} clip{clipCount === 1 ? '' : 's'}</span>
+          {range && <Link to="/compare" className="inline-flex min-h-11 items-center underline sm:min-h-0">Compare with course</Link>}
           <Link to={`/import?round=${session.id}`} className="inline-flex min-h-11 items-center gap-1 underline sm:min-h-0"><Upload className="h-4 w-4" aria-hidden /> Import clips</Link>
         </p>
       </div>
