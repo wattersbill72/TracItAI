@@ -46,6 +46,7 @@ export interface RoundDetail {
   overrides: HoleOverride[]
   holeSummaries: HoleSummaryDto[]
   shots: ShotDto[]
+  clipCount: number
 }
 
 export const getRound = (id: string) => api.get<RoundDetail>(`/api/sessions/${id}`)
@@ -80,3 +81,11 @@ export const LIE_LABELS: Record<string, string> = {
 export const RESULT_LABELS: Record<string, string> = {
   fairway: 'Fairway', left_rough: 'Left rough', right_rough: 'Right rough', sand: 'Sand', ob: 'OB', water: 'Water', green: 'Green', holed: 'Holed',
 }
+
+export interface RoundEdit {
+  sessionDate: string
+  weatherConditions: string | null
+  temperatureF: number | null
+  windDescription: string | null
+}
+export const updateRound = (id: string, body: RoundEdit) => api.put<RoundDetail>(`/api/sessions/${id}`, body)

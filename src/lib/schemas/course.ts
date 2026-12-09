@@ -109,3 +109,10 @@ export const createRoundSchema = z.object({
   camerasConfigured: z.boolean().optional(),
   holeOverrides: holeOverrideSchema.shape.overrides.optional(),
 })
+
+export const updateRoundSchema = z.object({
+  sessionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  weatherConditions: z.string().trim().max(40).nullish(),
+  temperatureF: z.number().int().min(-20).max(130).nullish(),
+  windDescription: z.string().trim().max(100).nullish(),
+})
