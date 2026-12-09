@@ -3,6 +3,8 @@ import LandingPage from '@/app/landing/LandingPage'
 import LoginPage from '@/app/auth/LoginPage'
 import WaitlistPage from '@/app/auth/WaitlistPage'
 import InvitePage from '@/app/auth/InvitePage'
+import ForgotPasswordPage from '@/app/auth/ForgotPasswordPage'
+import ResetPasswordPage from '@/app/auth/ResetPasswordPage'
 import DashboardPage from '@/app/dashboard/DashboardPage'
 import AdminPage from '@/app/admin/AdminPage'
 import ComponentsPage from '@/app/dev/ComponentsPage'
@@ -19,6 +21,8 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/waitlist" element={<WaitlistPage />} />
           <Route path="/invite/:token" element={<InvitePage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
         </Route>
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<DashboardPage />} />

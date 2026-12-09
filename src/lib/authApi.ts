@@ -51,3 +51,9 @@ export const validateInvite = (token: string) =>
 
 export const registerAccount = (v: { token: string; name: string; password: string }) =>
   post<{ accessToken: string; user: AuthUser }>('/api/auth/register', v)
+
+export const forgotPassword = (email: string) =>
+  post<{ success: true; message: string }>('/api/auth/forgot-password', { email })
+
+export const resetPassword = (token: string, password: string) =>
+  post<{ success: true }>('/api/auth/reset-password', { token, password })

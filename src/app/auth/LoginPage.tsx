@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Alert, Button, Card, Input } from '@/components/ui'
@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/authStore'
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const notice = (useLocation().state as { message?: string } | null)?.message
   const accessToken = useAuthStore((s) => s.accessToken)
   const setSession = useAuthStore((s) => s.setSession)
   const [error, setError] = useState<string | null>(null)
@@ -53,6 +54,7 @@ export default function LoginPage() {
       <Card className="w-full" padding="lg">
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
           <h1 className="text-xl font-semibold">Log in</h1>
+          {notice && !error && <Alert variant="success">{notice}</Alert>}
           {error && <Alert variant="error">{error}</Alert>}
           <Input
             label="Email"
