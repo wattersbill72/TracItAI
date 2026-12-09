@@ -13,6 +13,7 @@ import AdminWaitlistPage from '@/app/admin/AdminWaitlistPage'
 import AdminInvitesPage from '@/app/admin/AdminInvitesPage'
 import AdminTelemetryPage from '@/app/admin/AdminTelemetryPage'
 import ComponentsPage from '@/app/dev/ComponentsPage'
+import CourseSetupPage from '@/app/courses/CourseSetupPage'
 import NotFoundPage from '@/app/NotFoundPage'
 import ComingSoon from '@/components/ComingSoon'
 import TitleManager from '@/components/TitleManager'
@@ -31,7 +32,6 @@ const PLACEHOLDERS: [string, string][] = [
   ['/shots/:id', 'Shot'],
   ['/import', 'Import Clips'],
   ['/courses', 'My Courses'],
-  ['/courses/new', 'Add Course'],
   ['/courses/:id', 'Course'],
   ['/range', 'Range Sessions'],
   ['/short-game', 'Short Game'],
@@ -58,6 +58,7 @@ export default function AppRoutes() {
           <Route element={<AppShell />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/courses/new" element={<CourseSetupPage />} />
             {PLACEHOLDERS.map(([path, title]) => (
               <Route key={path} path={path} element={<ComingSoon title={title} />} />
             ))}

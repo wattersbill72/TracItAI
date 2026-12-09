@@ -266,6 +266,35 @@ export const sessions = pgTable(
   }),
 )
 
+export const holeOverrideTypeEnum = pgEnum('hole_override_type', [
+  'tee_under_repair',
+  'temporary_green',
+  'pin_not_in_normal_position',
+  'hole_closed',
+  'custom_note',
+])
+
+// Per-session conditions; never modifies course_holes.
+export const sessionHoleOverrides = pgTable(
+  'session_hole_overrides',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    holeNumber: integer('hole_number').notNull(),
+    overrideType: holeOverrideTypeEnum('override_type').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    sessionHoleUniq: unique('uq_session_hole_overrides_session_hole').on(table.sessionId, table.holeNumber),
+  }),
+)
+
 export const holeSummaries = pgTable(
   'hole_summaries',
   {

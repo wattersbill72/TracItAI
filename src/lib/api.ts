@@ -5,6 +5,7 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly code: string,
+    public readonly details: Record<string, unknown> = {},
   ) {
     super(message)
   }
@@ -24,7 +25,7 @@ export async function rawRequest<T>(method: Method, path: string, body?: unknown
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(data.error ?? 'Request failed', res.status, data.code ?? 'UNKNOWN')
+  if (!res.ok) throw new ApiError(data.error ?? 'Request failed', res.status, data.code ?? 'UNKNOWN', data)
   return data as T
 }
 

@@ -22,6 +22,13 @@
       "when": 1796831486331,
       "tag": "0002_gi_course_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796831575109,
+      "tag": "0003_session_hole_overrides",
+      "breakpoints": true
     }
   ]
 }
