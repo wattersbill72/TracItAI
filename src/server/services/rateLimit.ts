@@ -18,19 +18,24 @@ export function clientIp(req: VercelRequest): string {
   return first || req.socket?.remoteAddress || 'unknown'
 }
 
-function recent(key: string, now: number): number[] {
-  const list = (failures.get(key) ?? []).filter((t) => now - t < WINDOW_MS)
+interface Limit {
+  max?: number
+  windowMs?: number
+}
+
+function recent(key: string, now: number, windowMs = WINDOW_MS): number[] {
+  const list = (failures.get(key) ?? []).filter((t) => now - t < windowMs)
   if (list.length > 0) failures.set(key, list)
   else failures.delete(key)
   return list
 }
 
-export function isRateLimited(key: string, now = Date.now()): boolean {
-  return recent(key, now).length >= MAX_FAILURES
+export function isRateLimited(key: string, now = Date.now(), limit: Limit = {}): boolean {
+  return recent(key, now, limit.windowMs).length >= (limit.max ?? MAX_FAILURES)
 }
 
-export function recordFailure(key: string, now = Date.now()): void {
-  const list = recent(key, now)
+export function recordFailure(key: string, now = Date.now(), windowMs = WINDOW_MS): void {
+  const list = recent(key, now, windowMs)
   list.push(now)
   failures.set(key, list)
 }

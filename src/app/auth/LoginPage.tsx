@@ -7,7 +7,6 @@ import { Logo } from '@/components/layout/AppShell'
 import { loginSchema, type LoginInput } from '@/lib/schemas'
 import { ApiError } from '@/lib/authApi'
 import { useAuth } from '@/hooks/useAuth'
-import { trackEvent } from '@/lib/telemetry'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -32,10 +31,8 @@ export default function LoginPage() {
     setError(null)
     try {
       await login(email, password)
-      void trackEvent('auth.login')
       navigate('/dashboard', { replace: true })
     } catch (e) {
-      void trackEvent('auth.login_failed')
       setError(
         e instanceof ApiError && (e.status === 401 || e.status === 429)
           ? e.message

@@ -7,6 +7,7 @@ import ForgotPasswordPage from '@/app/auth/ForgotPasswordPage'
 import ResetPasswordPage from '@/app/auth/ResetPasswordPage'
 import DashboardPage from '@/app/dashboard/DashboardPage'
 import AdminPage from '@/app/admin/AdminPage'
+import AdminUsersPage from '@/app/admin/AdminUsersPage'
 import SettingsPage from '@/app/settings/SettingsPage'
 import ComingSoon from '@/components/ComingSoon'
 import ComponentsPage from '@/app/dev/ComponentsPage'
@@ -38,6 +39,7 @@ export default function App() {
             <Route element={<AdminRoute />}>
               <Route element={<AdminShell />}>
                 <Route path="/admin" element={<AdminPage />} />
+                <Route path="/admin/users" element={<AdminUsersPage />} />
               </Route>
             </Route>
           </Route>

@@ -6,6 +6,7 @@ import { db } from '../../src/server/db'
 import { users } from '../../src/server/db/schema'
 import { generateTokens, setRefreshCookie } from '../../src/server/middleware/auth'
 import { toPublicUser } from '../../src/server/services/userDto'
+import { deviceTypeFromUserAgent, recordEvent } from '../../src/server/services/telemetryService'
 import { clientIp, isRateLimited, rateLimitKey, recordFailure } from '../../src/server/services/rateLimit'
 
 // Valid bcrypt hash of a random value; compared against when the email is unknown to equalize timing.
@@ -32,11 +33,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (!user || !passwordOk || !user.isActive) {
       recordFailure(key)
+      await recordEvent({ eventType: 'auth.login_failed', deviceType: deviceTypeFromUserAgent(req.headers['user-agent']) })
       return res.status(401).json({ error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' })
     }
 
     const { accessToken, refreshToken } = await generateTokens(user.id, user.role)
     setRefreshCookie(res, refreshToken)
+    await recordEvent({ eventType: 'auth.login', userId: user.id, deviceType: deviceTypeFromUserAgent(req.headers['user-agent']) })
     return res
       .status(200)
       .json({ accessToken, user: toPublicUser(user) })
