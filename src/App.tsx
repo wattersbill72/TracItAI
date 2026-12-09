@@ -3,15 +3,26 @@ import LandingPage from '@/app/landing/LandingPage'
 import LoginPage from '@/app/auth/LoginPage'
 import DashboardPage from '@/app/dashboard/DashboardPage'
 import AdminPage from '@/app/admin/AdminPage'
+import ComponentsPage from '@/app/dev/ComponentsPage'
+import AppShell from '@/components/layout/AppShell'
+import AdminShell from '@/components/layout/AdminShell'
+import PublicShell from '@/components/layout/PublicShell'
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/admin" element={<AdminPage />} />
+        <Route element={<PublicShell />}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+        </Route>
+        <Route element={<AppShell />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route element={<AdminShell />}>
+            <Route path="/admin" element={<AdminPage />} />
+          </Route>
+        </Route>
+        <Route path="/dev/components" element={<ComponentsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
