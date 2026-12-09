@@ -97,3 +97,15 @@ export type HoleInput = z.infer<typeof holeInputSchema>
 export type TeeInput = z.infer<typeof teeInputSchema>
 export type ManualCourseInput = z.infer<typeof manualCourseSchema>
 export type HoleOverrideType = z.infer<typeof holeOverrideSchema>['overrides'][number]['type']
+
+export const createRoundSchema = z.object({
+  type: z.literal('round'),
+  courseId: z.string().uuid(),
+  teeId: z.string().uuid(),
+  sessionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  weatherConditions: z.string().trim().max(40).optional(),
+  temperatureF: z.number().int().min(-20).max(130).optional(),
+  windDescription: z.string().trim().max(100).optional(),
+  camerasConfigured: z.boolean().optional(),
+  holeOverrides: holeOverrideSchema.shape.overrides.optional(),
+})
