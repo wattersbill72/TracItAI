@@ -105,3 +105,36 @@ class BallMath(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BallModelAndEvalTests(unittest.TestCase):
+    def test_resolve_falls_back_to_coco(self):
+        import tempfile
+        from ball_model import resolve_weights
+        with tempfile.TemporaryDirectory() as d:
+            r = resolve_weights(d)
+        self.assertEqual((r["source"], r["classes"]), ("coco", [32]))
+
+    def test_resolve_uses_pinned_golf_weights_and_checks_hash(self):
+        import hashlib, os, tempfile
+        from ball_model import resolve_weights
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "golf_ball.pt"), "wb").write(b"weights")
+            digest = hashlib.sha256(b"weights").hexdigest()
+            open(os.path.join(d, "golf_ball.version"), "w").write(f"v1\n{digest}\n")
+            r = resolve_weights(d)
+            self.assertEqual((r["source"], r["version"], r["classes"]), ("golf", "v1", None))
+            open(os.path.join(d, "golf_ball.version"), "w").write("v1\n" + "0" * 64)
+            with self.assertRaises(RuntimeError):
+                resolve_weights(d)
+
+    def test_score_and_summarise(self):
+        from ball_eval import score_clip, summarise
+        truth = {"points": [{"frame": f, "x": 0.5, "y": 0.5 - f * 0.01} for f in range(10)],
+                 "apex": {"frame": 9, "x": 0.5, "y": 0.41}, "landing": {"frame": 9, "x": 0.5, "y": 0.41}}
+        good = [{"frame": f, "x": 0.5, "y": 0.5 - f * 0.01, "is_apex": f == 9, "is_landing": f == 9} for f in range(10)]
+        a, b = score_clip(good, truth), score_clip([], truth)
+        self.assertEqual((a["usable"], a["recall"]), (True, 1.0))
+        self.assertEqual((b["usable"], b["recall"]), (False, 0.0))
+        s = summarise([a, b])
+        self.assertEqual((s["clips"], s["success_pct"], s["detected_pct"]), (2, 50.0, 50.0))

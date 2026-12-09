@@ -7,12 +7,14 @@ Not run in CI; math lives in swing_math.py / ball_math.py with unit tests (pytho
 
 Model sources (pin these when you change them):
 - Pose: MediaPipe PoseLandmarker *heavy* float16, downloaded at image build.
-- Ball: ultralytics `yolov8n.pt` (COCO, class 32 "sports ball"), tracked with bytetrack.yaml. COCO weights miss
-  small golf balls in flight; expect to fine-tune on labelled golf frames if recall is low. Ultralytics is AGPL-3.0.
+- Ball: fine-tuned `golf_ball.pt` from the `tracitai-weights` Modal Volume when present (version + sha256 pinned in
+  `golf_ball.version`, see ball_model.py and training/train_ball.py); otherwise stock ultralytics `yolov8n.pt` (COCO,
+  class 32 "sports ball"), which misses small golf balls in flight. Tracked with bytetrack.yaml. Ultralytics is AGPL-3.0.
 """
 import modal
 
 app = modal.App("tracitai-cv")
+weights_vol = modal.Volume.from_name("tracitai-weights", create_if_missing=True)
 
 POSE_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task"
 
@@ -21,7 +23,7 @@ image = (
     .apt_install("libgl1", "libglib2.0-0", "wget")
     .pip_install("mediapipe>=0.10", "opencv-python-headless", "torch", "ultralytics", "lapx", "requests", "numpy", "fastapi[standard]")
     .run_commands(f"wget -q -O /root/pose_landmarker_heavy.task {POSE_MODEL_URL}", "python -c \"from ultralytics import YOLO; YOLO('yolov8n.pt')\"")
-    .add_local_python_source("swing_math", "ball_math")
+    .add_local_python_source("swing_math", "ball_math", "ball_model", "ball_eval")
 )
 
 SAMPLE_EVERY = 3  # every 3rd frame: 20 fps from 60 fps footage
@@ -77,14 +79,17 @@ def track_ball(video_path: str) -> tuple[list[dict], tuple[int, int]]:
     import cv2
     from ultralytics import YOLO
     from ball_math import postprocess
+    from ball_model import resolve_weights
 
     cap = cv2.VideoCapture(video_path)
     fps = cap.get(cv2.CAP_PROP_FPS) or 60.0
     w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     cap.release()
-    model = YOLO("yolov8n.pt")
+    chosen = resolve_weights()
+    print(f"ball detector: {chosen['source']} {chosen['version']}")
+    model = YOLO(chosen["weights"])
     raw = []
-    for n, r in enumerate(model.track(source=video_path, persist=True, tracker="bytetrack.yaml", classes=[32], conf=0.1, stream=True, verbose=False)):
+    for n, r in enumerate(model.track(source=video_path, persist=True, tracker="bytetrack.yaml", classes=chosen["classes"], conf=0.1, stream=True, verbose=False)):
         if n >= MAX_FRAMES:
             break
         if r.boxes is None or len(r.boxes) == 0:
@@ -124,7 +129,7 @@ def render_arc_overlay(path: list[dict], width: int, height: int) -> bytes:
     return png.tobytes() if ok else b""
 
 
-@app.function(image=image, cpu=4, memory=8192, timeout=600, retries=1)
+@app.function(image=image, cpu=4, memory=8192, timeout=600, retries=1, volumes={"/weights": weights_vol})
 def process_shot_clip(clip_url: str, camera_angle: str, shot_clip_id: str, callback_url: str, auth_token: str) -> dict:
     import base64
     import tempfile
