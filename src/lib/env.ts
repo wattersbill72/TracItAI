@@ -21,5 +21,15 @@ const envSchema = z.object({
   APP_URL: z.string().url(),
 })
 
-export const env = envSchema.parse(process.env)
 export type Env = z.infer<typeof envSchema>
+
+/** Parses process.env; throws one error listing every missing or invalid variable. */
+export function validateEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const result = envSchema.safeParse(source)
+  if (result.success) return result.data
+  const problems = result.error.issues.map((i) => i.path.join('.') || '(root)')
+  throw new Error(`Invalid or missing environment variables: ${[...new Set(problems)].join(', ')}`)
+}
+
+// Evaluated at import, so any handler or script that imports `env` fails fast.
+export const env = validateEnv()

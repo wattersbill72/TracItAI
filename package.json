@@ -14,7 +14,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:seed:admin": "tsx scripts/seed-admin.ts",
+    "db:seed:admin": "tsx --env-file-if-exists=.env.local scripts/seed-admin.ts",
+    "db:seed:sg-baseline": "tsx --env-file-if-exists=.env.local scripts/seed-sg-baseline.ts",
     "format": "prettier --write ."
   },
   "dependencies": {
