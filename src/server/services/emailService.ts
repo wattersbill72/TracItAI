@@ -76,3 +76,17 @@ export function sendPasswordResetEmail(to: string, name: string, url: string) {
     button: { label: 'Reset my password →', url },
   })
 }
+
+export function sendDeletionRequestEmail(to: string, user: { name: string; email: string; id: string }) {
+  return sendEmail({
+    to,
+    subject: 'TracItAI account deletion request',
+    paragraphs: [
+      'A user has requested account deletion.',
+      `Name: ${user.name}`,
+      `Email: ${user.email}`,
+      `User ID: ${user.id}`,
+      'No data has been deleted. Review the request and contact the user.',
+    ],
+  })
+}

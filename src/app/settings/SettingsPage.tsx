@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Alert, Button, Card, Input } from '@/components/ui'
+import { Alert, Badge, Button, Card, Input, Modal } from '@/components/ui'
+import { passwordStrength } from '@/lib/passwordStrength'
 import { passwordSchema } from '@/lib/schemas'
 import { ApiError, api } from '@/lib/api'
 import { useAuthStore, type AuthUser } from '@/stores/authStore'
@@ -44,12 +45,36 @@ function ProfileSection() {
         <h2 className="text-lg font-semibold">Profile</h2>
         {feedback && <Alert variant={feedback.kind}>{feedback.text}</Alert>}
         <Input label="Name" autoComplete="name" error={errors.name?.message} {...register('name')} />
-        <Input label="Email" value={user?.email ?? ''} readOnly disabled />
+        <Input
+          label="Email"
+          value={user?.email ?? ''}
+          readOnly
+          disabled
+          hint="Your email is your login and cannot be changed here. Contact an admin if it needs to change."
+        />
         <Button type="submit" loading={isSubmitting} className="self-start">
           Save
         </Button>
       </form>
     </Card>
+  )
+}
+
+const STRENGTH = {
+  weak: { label: 'Weak', width: 'w-1/3', color: 'bg-red-500' },
+  fair: { label: 'Fair', width: 'w-2/3', color: 'bg-brand-gold-400' },
+  strong: { label: 'Strong', width: 'w-full', color: 'bg-brand-green-500' },
+} as const
+
+function StrengthBar({ strength }: { strength: keyof typeof STRENGTH }) {
+  const s = STRENGTH[strength]
+  return (
+    <div aria-live="polite" className="-mt-2">
+      <div className="h-1.5 rounded-full bg-brand-slate-100 dark:bg-brand-slate-700">
+        <div className={`h-full rounded-full transition-all ${s.width} ${s.color}`} />
+      </div>
+      <p className="mt-1 text-xs text-brand-slate-500">Password strength: {s.label}</p>
+    </div>
   )
 }
 
@@ -60,8 +85,11 @@ function PasswordSection() {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<PasswordValues>({ resolver: zodResolver(passwordFormSchema) })
+  const newPassword = watch('newPassword') ?? ''
+  const strength = passwordStrength(newPassword)
 
   async function onSubmit({ currentPassword, newPassword }: PasswordValues) {
     setFeedback(null)
@@ -104,6 +132,7 @@ function PasswordSection() {
           error={errors.newPassword && 'Does not meet the requirements'}
           {...register('newPassword')}
         />
+        {newPassword && <StrengthBar strength={strength} />}
         <Input
           label="Confirm new password"
           type="password"
@@ -119,12 +148,90 @@ function PasswordSection() {
   )
 }
 
+function ServicesSection() {
+  return (
+    <Card padding="lg">
+      <h2 className="mb-4 text-lg font-semibold">Connected services</h2>
+      <ul className="divide-y divide-brand-slate-100 dark:divide-brand-slate-700">
+        <li className="flex items-center justify-between py-3">
+          <span>Golf Intelligence API</span>
+          <Badge variant="green">Active ✓</Badge>
+        </li>
+        <li className="flex items-center justify-between py-3">
+          <span>Arccos</span>
+          <Badge>Coming soon</Badge>
+        </li>
+      </ul>
+    </Card>
+  )
+}
+
+function DangerZone() {
+  const [open, setOpen] = useState(false)
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+
+  async function request() {
+    setState('sending')
+    try {
+      await api.post('/api/users/me/deletion-request')
+      setState('sent')
+      setOpen(false)
+    } catch (e) {
+      // A repeat request inside the rate-limit window means one is already with the admins.
+      if (e instanceof ApiError && e.status === 429) {
+        setState('sent')
+        setOpen(false)
+      } else {
+        setState('error')
+      }
+    }
+  }
+
+  return (
+    <Card padding="lg" className="border-red-200 dark:border-red-900">
+      <h2 className="mb-2 text-lg font-semibold text-red-700 dark:text-red-300">Danger zone</h2>
+      {state === 'sent' ? (
+        <Alert variant="success">Request sent. An admin will review it and contact you. Nothing has been deleted.</Alert>
+      ) : (
+        <>
+          <p className="mb-4 text-sm text-brand-slate-500">
+            Accounts are not deleted automatically. Your request goes to an admin for review.
+          </p>
+          <Button variant="danger" onClick={() => setOpen(true)}>
+            Request account deletion
+          </Button>
+        </>
+      )}
+      <Modal open={open} onClose={() => setOpen(false)} title="Request account deletion" size="sm">
+        <div className="space-y-4">
+          <p className="text-sm">An admin will be notified and will review your request. Your data stays in place until then.</p>
+          {state === 'error' && <Alert variant="error">Could not send the request. Try again.</Alert>}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              loading={state === 'sending'}
+              onClick={() => void request()}
+            >
+              Send request
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </Card>
+  )
+}
+
 export default function SettingsPage() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
       <h1 className="text-2xl font-bold">Settings</h1>
       <ProfileSection />
       <PasswordSection />
+      <ServicesSection />
+      <DangerZone />
     </div>
   )
 }
