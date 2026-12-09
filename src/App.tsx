@@ -8,6 +8,7 @@ import ResetPasswordPage from '@/app/auth/ResetPasswordPage'
 import DashboardPage from '@/app/dashboard/DashboardPage'
 import AdminPage from '@/app/admin/AdminPage'
 import SettingsPage from '@/app/settings/SettingsPage'
+import ComingSoon from '@/components/ComingSoon'
 import ComponentsPage from '@/app/dev/ComponentsPage'
 import AppShell from '@/components/layout/AppShell'
 import AdminShell from '@/components/layout/AdminShell'
@@ -20,8 +21,10 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<LandingPage />} />
         <Route element={<PublicShell />}>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/privacy" element={<ComingSoon title="Privacy Policy" />} />
+          <Route path="/terms" element={<ComingSoon title="Terms of Service" />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/waitlist" element={<WaitlistPage />} />
           <Route path="/invite/:token" element={<InvitePage />} />
