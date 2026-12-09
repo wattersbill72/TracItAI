@@ -15,6 +15,13 @@
       "when": 1796830512270,
       "tag": "0001_invites_name",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796831486331,
+      "tag": "0002_gi_course_cache",
+      "breakpoints": true
     }
   ]
 }

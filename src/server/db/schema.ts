@@ -184,6 +184,18 @@ export const courses = pgTable(
   }),
 )
 
+// Permanent cache of Golf Intelligence scorecards (public reference data, like sg_baseline).
+// Keeps the credit-billed API to one pull per course across all users.
+export const giCourseCache = pgTable('gi_course_cache', {
+  giId: text('gi_id').primaryKey(),
+  name: text('name').notNull(),
+  city: text('city'),
+  state: text('state'),
+  country: text('country'),
+  payload: jsonb('payload').notNull(),
+  fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const courseTees = pgTable(
   'course_tees',
   {
