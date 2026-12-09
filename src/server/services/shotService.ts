@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, sql, isNull } from 'drizzle-orm'
 import type { ShotInputBody } from '../../lib/schemas/shot'
 import { computeHoleShotSG, isPenaltyShot, type HoleInput, type ShotInput, type SGCategory } from '../../lib/sg'
 import { db } from '../db'
@@ -49,7 +49,7 @@ export function shotDto(r: ShotRow): ShotDto {
 /** The caller's own session (round), or null. Every shot/summary route starts here. */
 export async function loadOwnedSession(userId: string, id: string): Promise<SessionRow | null> {
   if (!UUID_RE.test(id)) return null
-  const [s] = await db.select().from(sessions).where(and(eq(sessions.id, id), eq(sessions.userId, userId))).limit(1)
+  const [s] = await db.select().from(sessions).where(and(eq(sessions.id, id), eq(sessions.userId, userId), isNull(sessions.deletedAt))).limit(1)
   return s ?? null
 }
 

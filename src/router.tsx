@@ -23,6 +23,7 @@ import ShotPage from '@/app/shots/ShotPage'
 import CourseLibraryPage from '@/app/courses/CourseLibraryPage'
 import CourseDetailPage from '@/app/courses/CourseDetailPage'
 import CourseSetupPage from '@/app/courses/CourseSetupPage'
+import SessionsPage from '@/app/sessions/SessionsPage'
 import PracticeListPage from '@/app/practice/PracticeListPage'
 import PracticeSessionPage from '@/app/practice/PracticeSessionPage'
 import NotFoundPage from '@/app/NotFoundPage'
@@ -36,11 +37,6 @@ import { Skeleton } from '@/components/ui'
 
 const TrendsPage = lazy(() => import('@/app/trends/TrendsPage'))
 const ComparePage = lazy(() => import('@/app/trends/ComparePage'))
-
-// Routes owned by later issues render a placeholder until built.
-const PLACEHOLDERS: [string, string][] = [
-  ['/rounds', 'My Rounds'],
-]
 
 export default function AppRoutes() {
   return (
@@ -71,15 +67,14 @@ export default function AppRoutes() {
             <Route path="/courses" element={<CourseLibraryPage />} />
             <Route path="/courses/new" element={<CourseSetupPage />} />
             <Route path="/courses/:id" element={<CourseDetailPage />} />
+            <Route path="/sessions" element={<SessionsPage />} />
+            <Route path="/rounds" element={<SessionsPage initialType="round" />} />
             <Route path="/range" element={<PracticeListPage type="range" />} />
             <Route path="/range/:id" element={<PracticeSessionPage />} />
             <Route path="/short-game" element={<PracticeListPage type="short_game" />} />
             <Route path="/short-game/:id" element={<PracticeSessionPage />} />
             <Route path="/compare" element={<Suspense fallback={<Skeleton className="h-64" />}><ComparePage /></Suspense>} />
             <Route path="/trends" element={<Suspense fallback={<Skeleton className="h-64" />}><TrendsPage /></Suspense>} />
-            {PLACEHOLDERS.map(([path, title]) => (
-              <Route key={path} path={path} element={<ComingSoon title={title} />} />
-            ))}
             <Route element={<AdminRoute />}>
               <Route element={<AdminShell />}>
                 <Route path="/admin" element={<AdminPage />} />

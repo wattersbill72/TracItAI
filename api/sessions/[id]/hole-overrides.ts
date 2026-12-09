@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, isNull } from 'drizzle-orm'
 import { holeOverrideSchema } from '../../../src/lib/schemas/course'
 import { db } from '../../../src/server/db'
 import { sessionHoleOverrides, sessions } from '../../../src/server/db/schema'
@@ -12,7 +12,7 @@ export default withAuth(async (req, res) => {
   const id = String(Array.isArray(req.query.id) ? req.query.id[0] : req.query.id)
   const userId = req.user.id
   const [session] = UUID_RE.test(id)
-    ? await db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.id, id), eq(sessions.userId, userId))).limit(1)
+    ? await db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.id, id), eq(sessions.userId, userId), isNull(sessions.deletedAt))).limit(1)
     : []
   if (!session) return res.status(404).json({ error: 'Session not found', code: 'NOT_FOUND' })
 

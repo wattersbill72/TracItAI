@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm'
 import { CAUSE_CATEGORIES, EFFECT_CATEGORIES, MISHIT_KEYS } from '../../lib/tags'
 import { db } from '../db'
 import { holeSummaries, sessions, shotTags, shots } from '../db/schema'
@@ -16,6 +16,7 @@ async function roundsInRange(userId: string, range: Range, window?: { from: stri
       and(
         eq(sessions.userId, userId),
         eq(sessions.type, 'round'),
+        isNull(sessions.deletedAt),
         gte(sessions.sessionDate, window?.from ?? rangeStart(range)),
         window ? lt(sessions.sessionDate, window.to) : undefined,
       ),
@@ -102,7 +103,7 @@ export async function summary(userId: string, range: Range, filter: TrendFilter 
   const [{ n: allTimeRounds }] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(sessions)
-    .where(and(eq(sessions.userId, userId), eq(sessions.type, 'round')))
+    .where(and(eq(sessions.userId, userId), eq(sessions.type, 'round'), isNull(sessions.deletedAt)))
 
   const sgRounds = new Set(shotRows.filter((s) => s.sgTotal !== null).map((s) => s.sessionId))
   const sum = (k: 'sgTotal' | 'sgOffTee' | 'sgApproach' | 'sgAroundGreen' | 'sgPutting') =>
@@ -149,7 +150,7 @@ async function confirmedTagMap(userId: string, shotIds: string[]) {
 
 /** All confirmed-tag shots across the caller's history (not range-limited): correlations need the sample. */
 export async function correlationReport(userId: string) {
-  const own = await db.select({ id: shots.id }).from(shots).where(and(eq(shots.userId, userId), notDraft)).limit(MAX_SHOTS)
+  const own = await db.select({ id: shots.id }).from(shots).where(and(eq(shots.userId, userId), notDraft, inArray(shots.sessionId, db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.userId, userId), isNull(sessions.deletedAt)))))).limit(MAX_SHOTS)
   const tagMap = await confirmedTagMap(userId, own.map((s) => s.id))
   const list: TaggedShot[] = own.map((s) => ({ id: s.id, tags: tagMap.get(s.id) ?? [] }))
   return correlations(list, CAUSE_CATEGORIES, EFFECT_CATEGORIES)

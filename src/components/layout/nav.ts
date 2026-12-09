@@ -2,6 +2,7 @@ import {
   BarChart3,
   CirclePlus,
   Flag,
+  History,
   LayoutDashboard,
   List,
   Map,
@@ -37,6 +38,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, exact: true },
       { to: '/rounds/new', label: 'New Round', icon: CirclePlus, exact: true },
       { to: '/rounds', label: 'My Rounds', icon: List, exclude: ['/rounds/new'] },
+      { to: '/sessions', label: 'All Sessions', icon: History, exact: true },
     ],
   },
   {

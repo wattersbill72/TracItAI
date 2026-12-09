@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
-import { and, eq, gte } from 'drizzle-orm'
+import { and, eq, gte, isNull } from 'drizzle-orm'
 import { env } from '../../src/lib/env'
 import { db } from '../../src/server/db'
 import { sessions } from '../../src/server/db/schema'
@@ -19,7 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const users = await db
     .selectDistinct({ userId: sessions.userId })
     .from(sessions)
-    .where(and(eq(sessions.type, 'round'), gte(sessions.sessionDate, since)))
+    .where(and(eq(sessions.type, 'round'), isNull(sessions.deletedAt), gte(sessions.sessionDate, since)))
     .limit(MAX_USERS)
   let ok = 0
   let failed = 0

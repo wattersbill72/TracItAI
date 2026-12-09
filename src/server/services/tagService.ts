@@ -1,6 +1,6 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '../db'
-import { shotTags, shots } from '../db/schema'
+import { sessions, shotTags, shots } from '../db/schema'
 import { UUID_RE } from './courseService'
 
 export type TagRow = typeof shotTags.$inferSelect
@@ -19,7 +19,7 @@ export const tagDto = (t: TagRow) => ({
 /** The caller's own shot, or null. */
 export async function loadOwnedShot(userId: string, id: string) {
   if (!UUID_RE.test(id)) return null
-  const [s] = await db.select().from(shots).where(and(eq(shots.id, id), eq(shots.userId, userId))).limit(1)
+  const [s] = await db.select().from(shots).where(and(eq(shots.id, id), eq(shots.userId, userId), inArray(shots.sessionId, db.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.userId, userId), isNull(sessions.deletedAt)))))).limit(1)
   return s ?? null
 }
 

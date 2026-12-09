@@ -18,7 +18,7 @@ export default withAuth(async (req, res) => {
     })
     .from(sessions)
     .leftJoin(courses, eq(courses.id, sessions.courseId))
-    .where(eq(sessions.userId, userId))
+    .where(and(eq(sessions.userId, userId), isNull(sessions.deletedAt)))
     .orderBy(desc(sessions.sessionDate), desc(sessions.createdAt))
     .limit(5)
 
@@ -31,13 +31,13 @@ export default withAuth(async (req, res) => {
     })
     .from(holeSummaries)
     .innerJoin(sessions, eq(sessions.id, holeSummaries.sessionId))
-    .where(and(eq(holeSummaries.userId, userId), eq(sessions.userId, userId), eq(sessions.type, 'round')))
+    .where(and(eq(holeSummaries.userId, userId), eq(sessions.userId, userId), eq(sessions.type, 'round'), isNull(sessions.deletedAt)))
 
   const [avg] = await db.execute(sql`
     select avg(total)::float as avg from (
       select sum(h.score) as total from hole_summaries h
       join sessions s on s.id = h.session_id
-      where h.user_id = ${userId} and s.user_id = ${userId} and s.type = 'round' and h.score is not null
+      where h.user_id = ${userId} and s.user_id = ${userId} and s.deleted_at is null and s.type = 'round' and h.score is not null
       group by h.session_id
     ) t`).then((r) => r.rows as { avg: number | null }[])
 
@@ -46,9 +46,9 @@ export default withAuth(async (req, res) => {
   const [month] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(sessions)
-    .where(and(eq(sessions.userId, userId), eq(sessions.type, 'round'), gte(sessions.sessionDate, monthStart.toISOString().slice(0, 10))))
+    .where(and(eq(sessions.userId, userId), isNull(sessions.deletedAt), eq(sessions.type, 'round'), gte(sessions.sessionDate, monthStart.toISOString().slice(0, 10))))
 
-  const [pending] = await db.select({ n: sql<number>`count(*)::int` }).from(clarificationQueue).where(and(eq(clarificationQueue.userId, userId), isNull(clarificationQueue.resolvedAt)))
+  const [pending] = await db.select({ n: sql<number>`count(*)::int` }).from(clarificationQueue).where(and(eq(clarificationQueue.userId, userId), isNull(clarificationQueue.resolvedAt), sql`${clarificationQueue.clipId} in (select c.id from clips c join sessions s on s.id = c.session_id where s.user_id = ${userId} and s.deleted_at is null)`))
 
   const pct = (hit: number, played: number) => (played > 0 ? Math.round((hit / played) * 100) : null)
   return res.status(200).json({

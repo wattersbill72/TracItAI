@@ -3,14 +3,22 @@ import { updateRoundSchema } from '../../../src/lib/schemas/course'
 import { db } from '../../../src/server/db'
 import { clips, courses, holeSummaries, sessions, shots } from '../../../src/server/db/schema'
 import { withAuth } from '../../../src/server/middleware/auth'
+import { recordEvent } from '../../../src/server/services/telemetryService'
 import { loadPracticeShots } from '../../../src/server/services/practiceService'
 import { loadOverrides, notDraft, loadOwnedSession, loadRoundHoles, param, shotDto } from '../../../src/server/services/shotService'
 
 export default withAuth(async (req, res) => {
-  if (req.method !== 'GET' && req.method !== 'PUT') return res.status(405).json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' })
+  if (req.method !== 'GET' && req.method !== 'PUT' && req.method !== 'DELETE') return res.status(405).json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' })
   const userId = req.user.id
   let session = await loadOwnedSession(userId, param(req.query.id))
   if (!session) return res.status(404).json({ error: 'Session not found', code: 'NOT_FOUND' })
+
+  if (req.method === 'DELETE') {
+    // Soft delete: the session, its shots and clips vanish from every list and trend; the rows stay for referential integrity.
+    await db.update(sessions).set({ deletedAt: new Date() }).where(and(eq(sessions.id, session.id), eq(sessions.userId, userId)))
+    await recordEvent({ eventType: 'session.deleted', userId, properties: { type: session.type } })
+    return res.status(200).json({ success: true })
+  }
 
   if (session.type !== 'round') {
     if (req.method === 'PUT') return res.status(405).json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' })
