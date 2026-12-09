@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -237,6 +238,9 @@ export default function SettingsPage() {
       <ProfileSection />
       <PasswordSection />
       <ServicesSection />
+      <p className="text-center text-sm text-brand-slate-500">
+        <Link to="/privacy" className="hover:underline">Privacy Policy</Link> · <Link to="/terms" className="hover:underline">Terms of Service</Link>
+      </p>
       <DangerZone />
     </div>
   )

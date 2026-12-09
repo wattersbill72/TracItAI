@@ -20,6 +20,9 @@ export default function PublicShell() {
       <main>
         <Outlet />
       </main>
+      <footer className="border-t border-brand-slate-100 py-6 text-center text-sm text-brand-slate-500 dark:border-brand-slate-700">
+        <Link to="/privacy" className="hover:underline">Privacy Policy</Link> · <Link to="/terms" className="hover:underline">Terms of Service</Link>
+      </footer>
     </div>
   )
 }

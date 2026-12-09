@@ -1,7 +1,6 @@
 import { Suspense, lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import LandingPage from '@/app/landing/LandingPage'
-import ComingSoon from '@/components/ComingSoon'
 import TitleManager from '@/components/TitleManager'
 import AppShell from '@/components/layout/AppShell'
 import AdminShell from '@/components/layout/AdminShell'
@@ -37,6 +36,8 @@ const PracticeListPage = lazy(() => import('@/app/practice/PracticeListPage'))
 const PracticeSessionPage = lazy(() => import('@/app/practice/PracticeSessionPage'))
 const NotFoundPage = lazy(() => import('@/app/NotFoundPage'))
 const TrendsPage = lazy(() => import('@/app/trends/TrendsPage'))
+const PrivacyPage = lazy(() => import('@/app/legal/PrivacyPage'))
+const TermsPage = lazy(() => import('@/app/legal/TermsPage'))
 const ComparePage = lazy(() => import('@/app/trends/ComparePage'))
 
 export default function AppRoutes() {
@@ -52,8 +53,8 @@ export default function AppRoutes() {
           <Route path="/invite/:token" element={<InvitePage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
-          <Route path="/privacy" element={<ComingSoon title="Privacy Policy" />} />
-          <Route path="/terms" element={<ComingSoon title="Terms of Service" />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
