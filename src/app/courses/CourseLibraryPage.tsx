@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { Map as MapIcon } from 'lucide-react'
-import { Alert, Button, Card, EmptyState, Input, Spinner } from '@/components/ui'
+import { Button, Card, EmptyState, Input, Spinner } from '@/components/ui'
+import QueryError from '@/components/QueryError'
 import { api } from '@/lib/api'
 
 interface CourseRow {
@@ -17,7 +18,7 @@ interface CourseRow {
 
 export default function CourseLibraryPage() {
   const [search, setSearch] = useState('')
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['courses'],
     queryFn: () => api.get<{ courses: CourseRow[] }>('/api/courses'),
     staleTime: 30_000,
@@ -36,14 +37,14 @@ export default function CourseLibraryPage() {
         </Link>
       </div>
       <Input label="Search" placeholder="Name, city or state" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-sm" />
-      {error && <Alert variant="error">Could not load your courses.</Alert>}
+      {error && <Card><QueryError error={error} onRetry={() => void refetch()} /></Card>}
       {isLoading && <Spinner className="mx-auto" />}
       {!isLoading && !error && (data?.courses.length ?? 0) === 0 && (
         <Card>
-          <EmptyState icon={<MapIcon />} title="No courses yet" description="Add the courses you play to start tracking rounds." />
+          <EmptyState icon={<MapIcon />} title="No courses saved" description="Add the courses you play to start tracking rounds." />
           <div className="flex justify-center pb-6">
             <Link to="/courses/new">
-              <Button>Add your first course</Button>
+              <Button>Search for your home course</Button>
             </Link>
           </div>
         </Card>

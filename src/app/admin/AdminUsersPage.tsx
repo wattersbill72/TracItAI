@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
-import { Alert, Badge, Button, Input, Modal, Table } from '@/components/ui'
+import { Alert, Badge, Button, Card, Input, Modal, Table } from '@/components/ui'
+import QueryError from '@/components/QueryError'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -26,7 +27,7 @@ export default function AdminUsersPage() {
   const me = useAuthStore((s) => s.user)
   const [search, setSearch] = useState('')
   const [pending, setPending] = useState<Action | null>(null)
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'users'],
     queryFn: () => api.get<{ users: AdminUser[] }>('/api/admin/users'),
     staleTime: 0,
@@ -61,10 +62,10 @@ export default function AdminUsersPage() {
         onChange={(e) => setSearch(e.target.value)}
         className="max-w-sm"
       />
-      {error && <Alert variant="error">Could not load users.</Alert>}
+      {error && <Card><QueryError error={error} onRetry={() => void refetch()} /></Card>}
       <Table<AdminUser & Record<string, unknown>>
         loading={isLoading}
-        emptyMessage="No users match"
+        emptyMessage={users.length === 0 && !error ? 'No users yet. Send your first invite from the Invites page.' : 'No users match'}
         data={rows as (AdminUser & Record<string, unknown>)[]}
         columns={[
           { key: 'name', label: 'Name' },

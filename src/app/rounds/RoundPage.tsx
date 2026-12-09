@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
-import { Alert, Badge, Button, Card, EmptyState, Input, Spinner } from '@/components/ui'
+import { Alert, Badge, Button, Card, Input } from '@/components/ui'
+import PageSkeleton from '@/components/PageSkeleton'
+import QueryError from '@/components/QueryError'
 import { ApiError } from '@/lib/api'
 import { getImportStatus } from '@/lib/clipApi'
 import { getRound, updateRound, type RoundDetail, type RoundHole } from '@/lib/roundApi'
@@ -106,9 +108,8 @@ export default function RoundPage() {
   const imports = useQuery({ queryKey: ['import-status', id], queryFn: () => getImportStatus(id), enabled: !!round.data })
   const toReview = imports.data?.needsReview ?? 0
 
-  if (round.isPending) return <Spinner />
-  if (round.isError || !round.data)
-    return <EmptyState title="Round not found" description="It may have been removed, or it belongs to another account." action={{ label: 'Back to dashboard', onClick: () => navigate('/dashboard') }} />
+  if (round.isPending) return <PageSkeleton />
+  if (round.isError || !round.data) return <QueryError error={round.error} subject="Round" onRetry={() => void round.refetch()} back={{ label: 'Back to dashboard', onClick: () => navigate('/dashboard') }} />
 
   const data = round.data
   const s = data.session

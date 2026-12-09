@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { Alert, Badge, Button, Card, Input, Table } from '@/components/ui'
+import QueryError from '@/components/QueryError'
 import { ApiError, api } from '@/lib/api'
 import { invitesQuery, type InviteRow } from './invitesQuery'
 
@@ -11,7 +12,7 @@ const fmt = (d: string) => format(new Date(d), 'MMM d, yyyy h:mm a')
 export default function AdminInvitesPage() {
   const qc = useQueryClient()
   const [email, setEmail] = useState('')
-  const { data, isLoading, error } = useQuery(invitesQuery)
+  const { data, isLoading, error, refetch } = useQuery(invitesQuery)
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin', 'invites'] })
   const send = useMutation({
     mutationFn: () => api.post('/api/admin/invites', { email }),
@@ -50,9 +51,8 @@ export default function AdminInvitesPage() {
           </Button>
         </form>
       </Card>
-      {(error || failure) && (
-        <Alert variant="error">{failure instanceof ApiError ? failure.message : 'Something went wrong.'}</Alert>
-      )}
+      {error && <Card><QueryError error={error} onRetry={() => void refetch()} /></Card>}
+      {failure && <Alert variant="error">{failure instanceof ApiError ? failure.message : 'Something went wrong.'}</Alert>}
       <Table<InviteRow & Record<string, unknown>>
         loading={isLoading}
         emptyMessage="No invites sent yet"

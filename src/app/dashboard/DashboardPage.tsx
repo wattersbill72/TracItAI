@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { BarChart3, CalendarX, Plus, Upload } from 'lucide-react'
 import { Alert, Badge, Card, EmptyState, Table } from '@/components/ui'
+import QueryError from '@/components/QueryError'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
 
@@ -24,7 +25,8 @@ const viewPath = (s: DashboardData['recentSessions'][number]) =>
 
 export default function DashboardPage() {
   const { user } = useAuth()
-  const { data, isLoading } = useQuery({
+  const navigate = useNavigate()
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => api.get<DashboardData>('/api/dashboard'),
     staleTime: 60_000,
@@ -46,6 +48,8 @@ export default function DashboardPage() {
         <h1 className="text-2xl font-bold">Welcome back, {user?.name}</h1>
         <p className="text-sm text-brand-slate-500">{format(new Date(), 'EEEE, MMMM d')}</p>
       </div>
+
+      {isError && <Card><QueryError error={error} onRetry={() => void refetch()} /></Card>}
 
       {(data?.pendingClipReviews ?? 0) > 0 && (
         <Alert variant="warning">
@@ -77,15 +81,16 @@ export default function DashboardPage() {
 
       <section>
         <h2 className="mb-3 text-lg font-semibold">Recent sessions</h2>
-        {!isLoading && sessions.length === 0 ? (
+        {!isLoading && !isError && sessions.length === 0 ? (
           <Card>
             <EmptyState
               icon={<CalendarX />}
-              title="No sessions yet"
+              title="No rounds yet"
               description="Start a round or import clips and your sessions will show up here."
+              action={{ label: 'Create your first round', onClick: () => navigate('/rounds/new') }}
             />
           </Card>
-        ) : (
+        ) : isError ? null : (
           <Table<DashboardData['recentSessions'][number] & Record<string, unknown>>
             loading={isLoading}
             data={sessions as (DashboardData['recentSessions'][number] & Record<string, unknown>)[]}

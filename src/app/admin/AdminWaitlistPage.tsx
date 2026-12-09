@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
-import { Alert, Badge, Button, Table } from '@/components/ui'
+import { Alert, Badge, Button, Card, Table } from '@/components/ui'
+import QueryError from '@/components/QueryError'
 import { ApiError, api } from '@/lib/api'
 
 interface Entry {
@@ -17,7 +18,7 @@ const variant = { pending: 'amber', invited: 'green', rejected: 'gray' } as cons
 
 export default function AdminWaitlistPage() {
   const qc = useQueryClient()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin', 'waitlist'],
     queryFn: () => api.get<{ entries: Entry[] }>('/api/admin/waitlist'),
     staleTime: 0,
@@ -35,13 +36,13 @@ export default function AdminWaitlistPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Waitlist</h1>
-      {error && <Alert variant="error">Could not load the waitlist.</Alert>}
+      {error && <Card><QueryError error={error} onRetry={() => void refetch()} /></Card>}
       {act.isError && (
         <Alert variant="error">{act.error instanceof ApiError ? act.error.message : 'Action failed.'}</Alert>
       )}
       <Table<Entry & Record<string, unknown>>
         loading={isLoading}
-        emptyMessage="Nobody is on the waitlist yet"
+        emptyMessage="No waitlist entries"
         data={entries as (Entry & Record<string, unknown>)[]}
         columns={[
           { key: 'name', label: 'Name', render: (e) => e.name ?? '—' },

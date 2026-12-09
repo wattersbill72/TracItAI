@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Alert, Badge, Button, Card, EmptyState, Input, Spinner } from '@/components/ui'
+import { Alert, Badge, Button, Card, Input, Spinner } from '@/components/ui'
+import QueryError from '@/components/QueryError'
 import AutoTagPanel from '@/components/shots/AutoTagPanel'
 import ManualTagPanel from '@/components/shots/ManualTagPanel'
 import ShotVideo from '@/components/shots/ShotVideo'
@@ -76,7 +77,7 @@ export default function ShotPage() {
   const [editing, setEditing] = useState(false)
   const q = useQuery({ queryKey: ['shot', id], queryFn: () => getShot(id), retry: false })
   if (q.isPending) return <Spinner />
-  if (q.isError || !q.data) return <EmptyState title="Shot not found" description="It may have been removed, or it belongs to another account." action={{ label: 'Back to dashboard', onClick: () => navigate('/dashboard') }} />
+  if (q.isError || !q.data) return <QueryError error={q.error} subject="Shot" onRetry={() => void q.refetch()} back={{ label: 'Back to dashboard', onClick: () => navigate('/dashboard') }} />
   const s = q.data.shot
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['shot', id] })

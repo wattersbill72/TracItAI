@@ -2,7 +2,9 @@ import { useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ChevronLeft, ChevronRight, Video } from 'lucide-react'
-import { Badge, Button, Card, EmptyState, Spinner } from '@/components/ui'
+import { Badge, Button, Card, EmptyState } from '@/components/ui'
+import PageSkeleton from '@/components/PageSkeleton'
+import QueryError from '@/components/QueryError'
 import { LIE_LABELS, RESULT_LABELS, getHole } from '@/lib/roundApi'
 import { fmtSG, fmtToPar } from '@/lib/roundStats'
 import { cn } from '@/lib/utils'
@@ -39,8 +41,8 @@ export default function HolePage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [id, prev, next, navigate])
 
-  if (q.isPending) return <Spinner />
-  if (q.isError || !q.data) return <EmptyState title="Hole not found" action={{ label: 'Back to round', onClick: () => navigate(`/rounds/${id}`) }} />
+  if (q.isPending) return <PageSkeleton />
+  if (q.isError || !q.data) return <QueryError error={q.error} subject="Hole" onRetry={() => void q.refetch()} back={{ label: 'Back to round', onClick: () => navigate(`/rounds/${id}`) }} />
   const h = q.data.hole
   const s = h.summary
   const score = s?.score ?? null
@@ -70,7 +72,7 @@ export default function HolePage() {
       </Card>
 
       <Card className="divide-y divide-brand-slate-100 p-0 dark:divide-brand-slate-700">
-        {h.shots.length === 0 && <p className="p-4 text-sm text-brand-slate-500">No shots recorded for this hole.</p>}
+        {h.shots.length === 0 && <EmptyState title="No shots recorded for this hole" action={{ label: 'Add shots', onClick: () => navigate(`/rounds/${id}/enter`) }} />}
         {h.shots.map((x) => {
           const untagged = x.tagCount === 0
           return (

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
-import { Alert, Card, Table, Tabs } from '@/components/ui'
+import { Alert, Card, Skeleton, Table, Tabs } from '@/components/ui'
 import { api } from '@/lib/api'
 import type { Point } from './TelemetryCharts'
 
@@ -25,10 +25,6 @@ const RANGES = [
   { id: '30', label: 'Last 30 days' },
   { id: '90', label: 'Last 90 days' },
 ]
-
-function Skeleton({ className }: { className: string }) {
-  return <div className={`animate-pulse rounded bg-brand-slate-100 dark:bg-brand-slate-700 ${className}`} />
-}
 
 function ChartCard({ title, loading, children }: { title: string; loading: boolean; children: React.ReactNode }) {
   return (

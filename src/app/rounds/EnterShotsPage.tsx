@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Minus, Plus, Trash2 } from 'lucide-react'
-import { Alert, Button, Card, EmptyState, ProgressBar, Spinner } from '@/components/ui'
+import { Alert, Button, Card, EmptyState, ProgressBar } from '@/components/ui'
+import PageSkeleton from '@/components/PageSkeleton'
+import QueryError from '@/components/QueryError'
 import ClubPicker from '@/components/rounds/ClubPicker'
 import { rememberClub } from '@/lib/clubs'
 import { ApiError } from '@/lib/api'
@@ -331,9 +333,9 @@ export default function EnterShotsPage() {
     },
   })
 
-  if (round.isPending) return <Spinner />
+  if (round.isPending) return <PageSkeleton />
   if (round.isError || !round.data) {
-    return <EmptyState title="Round not found" description="It may have been removed, or it belongs to another account." action={{ label: 'Back to dashboard', onClick: () => navigate('/dashboard') }} />
+    return <QueryError error={round.error} subject="Round" onRetry={() => void round.refetch()} back={{ label: 'Back to dashboard', onClick: () => navigate('/dashboard') }} />
   }
   const data: RoundDetail = round.data
   if (data.holes.length === 0) return <EmptyState title="No hole data" description="This round has no course tee attached." />

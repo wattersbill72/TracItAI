@@ -311,7 +311,7 @@ export default function ImportPage() {
       )}
       {tab === 'matched' && (
         <Card className="divide-y divide-brand-slate-100 p-0 dark:divide-brand-slate-700">
-          {matched.length === 0 && <p className="p-4 text-sm text-brand-slate-500">No matched clips yet.</p>}
+          {matched.length === 0 && <EmptyState title="No clips matched yet" action={{ label: 'Upload clips', onClick: () => setTab('upload') }} />}
           {matched.map((c) => (
             <Link key={c.id} to={sessionPath(rounds.data.rounds, sessionId)} className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-brand-slate-50 dark:hover:bg-brand-slate-800">
               <span className="truncate">{c.filename}</span>
