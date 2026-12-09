@@ -15,3 +15,7 @@
 - Lighthouse ≥ 90: not run.
 - Neon pooling: the app uses the Neon HTTP driver, which does not hold connections. For heavy concurrency set `DATABASE_URL` to the `-pooler` host in Vercel; nothing in code changes.
 - No `EXPLAIN` was run against real data; the indexes follow the queries, not measured plans.
+
+## Follow-up: Vercel functions crashing (100% error rate)
+`package.json` had `"type": "module"`. Vercel compiles `api/*.ts` as ES modules in that case, and the extensionless relative imports (`../../src/server/db`) fail at load under Node's ESM rules. The `type` field is removed so functions compile to CommonJS. `eslint.config.js` and `vite.config.ts` became `.mjs` / `.mts` to stay ESM; the two tests that use top-level await became `.test.mts`.
+Not confirmed against Vercel's runtime logs: this is the most likely cause, not a proven one.

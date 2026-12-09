@@ -2,7 +2,6 @@
   "name": "tracitai",
   "private": true,
   "version": "0.1.0",
-  "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -17,7 +16,7 @@
     "db:seed:admin": "tsx --env-file-if-exists=.env.local scripts/seed-admin.ts",
     "db:seed:sg-baseline": "tsx --env-file-if-exists=.env.local scripts/seed-sg-baseline.ts",
     "format": "prettier --write .",
-    "test": "tsx --test \"src/**/*.test.ts\""
+    "test": "tsx --test \"src/**/*.test.ts\" \"src/**/*.test.mts\""
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1187.0",

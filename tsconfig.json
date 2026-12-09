@@ -21,5 +21,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "api", "scripts", "vite.config.ts", "drizzle.config.ts"]
+  "include": ["src", "api", "scripts", "vite.config.mts", "drizzle.config.ts"]
 }

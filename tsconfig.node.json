@@ -9,5 +9,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts", "drizzle.config.ts", "scripts/**/*.ts"]
+  "include": ["vite.config.mts", "drizzle.config.ts", "scripts/**/*.ts"]
 }
