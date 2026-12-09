@@ -1,12 +1,23 @@
 import { randomUUID } from 'node:crypto'
+import { and, desc, eq } from 'drizzle-orm'
 import { createRoundSchema } from '../../src/lib/schemas/course'
 import { db } from '../../src/server/db'
-import { sessionHoleOverrides, sessions } from '../../src/server/db/schema'
+import { courses, sessionHoleOverrides, sessions } from '../../src/server/db/schema'
 import { withAuth } from '../../src/server/middleware/auth'
 import { loadCourse } from '../../src/server/services/courseService'
 import { recordEvent } from '../../src/server/services/telemetryService'
 
 export default withAuth(async (req, res) => {
+  if (req.method === 'GET') {
+    const rows = await db
+      .select({ id: sessions.id, sessionDate: sessions.sessionDate, teeUsed: sessions.teeUsed, courseName: courses.name })
+      .from(sessions)
+      .leftJoin(courses, eq(courses.id, sessions.courseId))
+      .where(and(eq(sessions.userId, req.user.id), eq(sessions.type, 'round')))
+      .orderBy(desc(sessions.sessionDate), desc(sessions.createdAt))
+      .limit(50)
+    return res.status(200).json({ rounds: rows })
+  }
   if (req.method !== 'POST')
     return res.status(405).json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' })
 

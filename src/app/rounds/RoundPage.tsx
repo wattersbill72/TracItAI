@@ -6,6 +6,7 @@ import { Alert, Badge, Button, Card, EmptyState, Input, Spinner } from '@/compon
 import { ApiError } from '@/lib/api'
 import { getRound, updateRound, type RoundDetail, type RoundHole } from '@/lib/roundApi'
 import { computeStats, entryStatus, fmtSG, fmtToPar, scoreTone, type ScoreTone } from '@/lib/roundStats'
+import VoiceReviewPanel from '@/components/rounds/VoiceReviewPanel'
 import { cn } from '@/lib/utils'
 
 const TONE: Record<ScoreTone, string> = {
@@ -144,11 +145,13 @@ export default function RoundPage() {
         )}
       </Card>
 
+      <VoiceReviewPanel sessionId={id} />
+
       <Card><Scorecard data={data} /></Card>
 
       <div className="flex flex-wrap gap-2">
         <Link to={`/rounds/${id}/enter`}><Button>{st.holesEntered ? 'Continue entering data' : 'Enter data'}</Button></Link>
-        <Link to="/import"><Button variant="secondary">Import clips</Button></Link>
+        <Link to={`/import?round=${id}`}><Button variant="secondary">Import clips</Button></Link>
       </div>
 
       <Card className="divide-y divide-brand-slate-100 p-0 dark:divide-brand-slate-700">

@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import type { ShotInputBody } from '../../lib/schemas/shot'
 import { computeHoleShotSG, isPenaltyShot, type HoleInput, type ShotInput, type SGCategory } from '../../lib/sg'
 import { db } from '../db'
 import { courseHoles, holeSummaries, sessionHoleOverrides, sessions, shots } from '../db/schema'
 import { UUID_RE } from './courseService'
+
+/** Unreviewed voice extractions are drafts: kept out of scorecards, SG and hole shot lists until confirmed. */
+export const notDraft = sql`(coalesce(${shots.entryMethod}::text, '') <> 'voice' or ${shots.userConfirmed} is not null)`
 
 type SessionRow = typeof sessions.$inferSelect
 type ShotRow = typeof shots.$inferSelect
@@ -101,7 +104,7 @@ export async function saveHoleShots(
   const existing = await db
     .select()
     .from(shots)
-    .where(and(eq(shots.userId, userId), eq(shots.sessionId, session.id), eq(shots.holeNumber, hole.number)))
+    .where(and(eq(shots.userId, userId), eq(shots.sessionId, session.id), eq(shots.holeNumber, hole.number), notDraft))
   const byNumber = new Map(existing.map((s) => [s.shotNumber ?? 0, s]))
   const incomingNumbers = new Set(incoming.map((s) => s.shotNumber))
 
@@ -123,6 +126,7 @@ export async function saveHoleShots(
     shotResult: x.shotResult,
     pinDistanceFeet: x.pinDistanceFeet === null ? null : x.pinDistanceFeet.toFixed(1),
     entryMethod: x.entryMethod as 'form' | 'voice',
+    userConfirmed: true, // anything saved through here is an explicit user save, never a draft
     ...sgColumns(sg[i]),
   })
   const writes = list.map((x, i) =>
@@ -138,7 +142,7 @@ export async function saveHoleShots(
   const saved = await db
     .select()
     .from(shots)
-    .where(and(eq(shots.userId, userId), eq(shots.sessionId, session.id), eq(shots.holeNumber, hole.number)))
+    .where(and(eq(shots.userId, userId), eq(shots.sessionId, session.id), eq(shots.holeNumber, hole.number), notDraft))
     .orderBy(asc(shots.shotNumber))
   return saved.map(shotDto)
 }
@@ -148,7 +152,7 @@ export async function recomputeHole(userId: string, session: SessionRow, hole: H
   const rows = await db
     .select()
     .from(shots)
-    .where(and(eq(shots.userId, userId), eq(shots.sessionId, session.id), eq(shots.holeNumber, hole.number)))
+    .where(and(eq(shots.userId, userId), eq(shots.sessionId, session.id), eq(shots.holeNumber, hole.number), notDraft))
     .orderBy(asc(shots.shotNumber))
   if (rows.length === 0) return
   const list = rows.map((s) => toInput({ holeNumber: hole.number, shotNumber: s.shotNumber ?? 0, lie: s.lie, distanceYards: num(s.distanceYards), shotResult: s.shotResult, pinDistanceFeet: num(s.pinDistanceFeet) }))

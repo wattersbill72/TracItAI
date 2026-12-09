@@ -3,7 +3,7 @@ import { updateRoundSchema } from '../../../src/lib/schemas/course'
 import { db } from '../../../src/server/db'
 import { clips, courses, holeSummaries, sessions, shots } from '../../../src/server/db/schema'
 import { withAuth } from '../../../src/server/middleware/auth'
-import { loadOverrides, loadOwnedSession, loadRoundHoles, param, shotDto } from '../../../src/server/services/shotService'
+import { loadOverrides, notDraft, loadOwnedSession, loadRoundHoles, param, shotDto } from '../../../src/server/services/shotService'
 
 export default withAuth(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'PUT') return res.status(405).json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' })
@@ -36,7 +36,7 @@ export default withAuth(async (req, res) => {
   const [holes, summaries, shotRows, overrides, clipRow, courseRow] = await Promise.all([
     loadRoundHoles(session),
     db.select().from(holeSummaries).where(and(eq(holeSummaries.sessionId, session.id), eq(holeSummaries.userId, userId))).orderBy(asc(holeSummaries.holeNumber)),
-    db.select().from(shots).where(and(eq(shots.sessionId, session.id), eq(shots.userId, userId))).orderBy(asc(shots.holeNumber), asc(shots.shotNumber)),
+    db.select().from(shots).where(and(eq(shots.sessionId, session.id), eq(shots.userId, userId), notDraft)).orderBy(asc(shots.holeNumber), asc(shots.shotNumber)),
     loadOverrides(userId, session.id),
     db.select({ n: count() }).from(clips).where(and(eq(clips.sessionId, session.id), eq(clips.userId, userId))),
     session.courseId ? db.select({ name: courses.name }).from(courses).where(and(eq(courses.id, session.courseId), eq(courses.createdBy, userId))).limit(1) : Promise.resolve([]),

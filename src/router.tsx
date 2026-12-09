@@ -16,6 +16,7 @@ import ComponentsPage from '@/app/dev/ComponentsPage'
 import NewRoundPage from '@/app/rounds/NewRoundPage'
 import EnterShotsPage from '@/app/rounds/EnterShotsPage'
 import RoundPage from '@/app/rounds/RoundPage'
+import ImportPage from '@/app/import/ImportPage'
 import CourseLibraryPage from '@/app/courses/CourseLibraryPage'
 import CourseDetailPage from '@/app/courses/CourseDetailPage'
 import CourseSetupPage from '@/app/courses/CourseSetupPage'
@@ -32,7 +33,6 @@ const PLACEHOLDERS: [string, string][] = [
   ['/rounds', 'My Rounds'],
   ['/rounds/:id/holes/:n', 'Hole'],
   ['/shots/:id', 'Shot'],
-  ['/import', 'Import Clips'],
   ['/range', 'Range Sessions'],
   ['/short-game', 'Short Game'],
   ['/trends', 'Trends'],
@@ -61,6 +61,7 @@ export default function AppRoutes() {
             <Route path="/rounds/new" element={<NewRoundPage />} />
             <Route path="/rounds/:id/enter" element={<EnterShotsPage />} />
             <Route path="/rounds/:id" element={<RoundPage />} />
+            <Route path="/import" element={<ImportPage />} />
             <Route path="/courses" element={<CourseLibraryPage />} />
             <Route path="/courses/new" element={<CourseSetupPage />} />
             <Route path="/courses/:id" element={<CourseDetailPage />} />
