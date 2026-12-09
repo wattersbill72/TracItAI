@@ -13,9 +13,9 @@ export const registerSchema = z.object({
 })
 
 export const waitlistSchema = z.object({
-  email: z.string().email(),
-  name: z.string().optional(),
-  message: z.string().optional(),
+  email: z.string().trim().email(),
+  name: z.string().trim().min(1).max(100),
+  message: z.string().trim().max(280).optional(),
 })
 
 export const forgotPasswordSchema = z.object({

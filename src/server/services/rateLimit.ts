@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import type { VercelRequest } from '@vercel/node'
 
 // In-memory limiter: state lives in one function instance and is lost on cold start.
 // Good enough to slow brute force in v1; replace with a shared store if abuse appears.
@@ -7,8 +8,14 @@ export const WINDOW_MS = 15 * 60 * 1000
 
 const failures = new Map<string, number[]>()
 
-export function rateLimitKey(ip: string): string {
-  return createHash('sha256').update(ip).digest('hex')
+export function rateLimitKey(ip: string, bucket = 'login'): string {
+  return `${bucket}:${createHash('sha256').update(ip).digest('hex')}`
+}
+
+export function clientIp(req: VercelRequest): string {
+  const fwd = req.headers['x-forwarded-for']
+  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim()
+  return first || req.socket?.remoteAddress || 'unknown'
 }
 
 function recent(key: string, now: number): number[] {

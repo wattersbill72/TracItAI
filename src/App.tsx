@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import LandingPage from '@/app/landing/LandingPage'
 import LoginPage from '@/app/auth/LoginPage'
+import WaitlistPage from '@/app/auth/WaitlistPage'
 import DashboardPage from '@/app/dashboard/DashboardPage'
 import AdminPage from '@/app/admin/AdminPage'
 import ComponentsPage from '@/app/dev/ComponentsPage'
@@ -15,6 +16,7 @@ export default function App() {
         <Route element={<PublicShell />}>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/waitlist" element={<WaitlistPage />} />
         </Route>
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<DashboardPage />} />

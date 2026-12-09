@@ -35,3 +35,6 @@ export function refresh() {
   })
   return inflight
 }
+
+export const joinWaitlist = (v: { email: string; name: string; message?: string }) =>
+  post<{ success: true; message: string }>('/api/auth/waitlist', v)

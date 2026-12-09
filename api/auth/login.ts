@@ -5,16 +5,10 @@ import { loginSchema } from '../../src/lib/schemas/auth'
 import { db } from '../../src/server/db'
 import { users } from '../../src/server/db/schema'
 import { generateTokens, setRefreshCookie } from '../../src/server/middleware/auth'
-import { isRateLimited, rateLimitKey, recordFailure } from '../../src/server/services/rateLimit'
+import { clientIp, isRateLimited, rateLimitKey, recordFailure } from '../../src/server/services/rateLimit'
 
 // Valid bcrypt hash of a random value; compared against when the email is unknown to equalize timing.
 const DUMMY_HASH = '$2a$12$aGlUUJtWIu6O4/RTy0avtu2U.R.h3Bz3ESKhQgyReqbvlKOj6/.oa'
-
-function clientIp(req: VercelRequest): string {
-  const fwd = req.headers['x-forwarded-for']
-  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim()
-  return first || req.socket?.remoteAddress || 'unknown'
-}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST')
