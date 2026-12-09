@@ -6,6 +6,7 @@ import { Map as MapIcon } from 'lucide-react'
 import { Button, Card, EmptyState, Input, Spinner } from '@/components/ui'
 import QueryError from '@/components/QueryError'
 import { api } from '@/lib/api'
+import { TTL } from '@/lib/queryTtl'
 
 interface CourseRow {
   id: string
@@ -21,7 +22,7 @@ export default function CourseLibraryPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['courses'],
     queryFn: () => api.get<{ courses: CourseRow[] }>('/api/courses'),
-    staleTime: 30_000,
+    staleTime: TTL.sessionList,
   })
   const q = search.trim().toLowerCase()
   const rows = (data?.courses ?? []).filter(

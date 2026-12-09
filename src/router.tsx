@@ -1,40 +1,41 @@
 import { Suspense, lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import LandingPage from '@/app/landing/LandingPage'
-import LoginPage from '@/app/auth/LoginPage'
-import WaitlistPage from '@/app/auth/WaitlistPage'
-import InvitePage from '@/app/auth/InvitePage'
-import ForgotPasswordPage from '@/app/auth/ForgotPasswordPage'
-import ResetPasswordPage from '@/app/auth/ResetPasswordPage'
-import DashboardPage from '@/app/dashboard/DashboardPage'
-import SettingsPage from '@/app/settings/SettingsPage'
-import AdminPage from '@/app/admin/AdminPage'
-import AdminUsersPage from '@/app/admin/AdminUsersPage'
-import AdminWaitlistPage from '@/app/admin/AdminWaitlistPage'
-import AdminInvitesPage from '@/app/admin/AdminInvitesPage'
-import AdminTelemetryPage from '@/app/admin/AdminTelemetryPage'
-import ComponentsPage from '@/app/dev/ComponentsPage'
-import NewRoundPage from '@/app/rounds/NewRoundPage'
-import EnterShotsPage from '@/app/rounds/EnterShotsPage'
-import RoundPage from '@/app/rounds/RoundPage'
-import ImportPage from '@/app/import/ImportPage'
-import HolePage from '@/app/rounds/HolePage'
-import ShotPage from '@/app/shots/ShotPage'
-import CourseLibraryPage from '@/app/courses/CourseLibraryPage'
-import CourseDetailPage from '@/app/courses/CourseDetailPage'
-import CourseSetupPage from '@/app/courses/CourseSetupPage'
-import SessionsPage from '@/app/sessions/SessionsPage'
-import PracticeListPage from '@/app/practice/PracticeListPage'
-import PracticeSessionPage from '@/app/practice/PracticeSessionPage'
-import NotFoundPage from '@/app/NotFoundPage'
 import ComingSoon from '@/components/ComingSoon'
 import TitleManager from '@/components/TitleManager'
 import AppShell from '@/components/layout/AppShell'
 import AdminShell from '@/components/layout/AdminShell'
 import PublicShell from '@/components/layout/PublicShell'
 import { AdminRoute, ProtectedRoute } from '@/components/auth/RouteGuards'
-import { Skeleton } from '@/components/ui'
+import PageSkeleton from '@/components/PageSkeleton'
 
+// Every page except the landing page and login loads on demand, keeping the first download small.
+const LoginPage = lazy(() => import('@/app/auth/LoginPage'))
+const WaitlistPage = lazy(() => import('@/app/auth/WaitlistPage'))
+const InvitePage = lazy(() => import('@/app/auth/InvitePage'))
+const ForgotPasswordPage = lazy(() => import('@/app/auth/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('@/app/auth/ResetPasswordPage'))
+const DashboardPage = lazy(() => import('@/app/dashboard/DashboardPage'))
+const SettingsPage = lazy(() => import('@/app/settings/SettingsPage'))
+const AdminPage = lazy(() => import('@/app/admin/AdminPage'))
+const AdminUsersPage = lazy(() => import('@/app/admin/AdminUsersPage'))
+const AdminWaitlistPage = lazy(() => import('@/app/admin/AdminWaitlistPage'))
+const AdminInvitesPage = lazy(() => import('@/app/admin/AdminInvitesPage'))
+const AdminTelemetryPage = lazy(() => import('@/app/admin/AdminTelemetryPage'))
+const ComponentsPage = lazy(() => import('@/app/dev/ComponentsPage'))
+const NewRoundPage = lazy(() => import('@/app/rounds/NewRoundPage'))
+const EnterShotsPage = lazy(() => import('@/app/rounds/EnterShotsPage'))
+const RoundPage = lazy(() => import('@/app/rounds/RoundPage'))
+const ImportPage = lazy(() => import('@/app/import/ImportPage'))
+const HolePage = lazy(() => import('@/app/rounds/HolePage'))
+const ShotPage = lazy(() => import('@/app/shots/ShotPage'))
+const CourseLibraryPage = lazy(() => import('@/app/courses/CourseLibraryPage'))
+const CourseDetailPage = lazy(() => import('@/app/courses/CourseDetailPage'))
+const CourseSetupPage = lazy(() => import('@/app/courses/CourseSetupPage'))
+const SessionsPage = lazy(() => import('@/app/sessions/SessionsPage'))
+const PracticeListPage = lazy(() => import('@/app/practice/PracticeListPage'))
+const PracticeSessionPage = lazy(() => import('@/app/practice/PracticeSessionPage'))
+const NotFoundPage = lazy(() => import('@/app/NotFoundPage'))
 const TrendsPage = lazy(() => import('@/app/trends/TrendsPage'))
 const ComparePage = lazy(() => import('@/app/trends/ComparePage'))
 
@@ -42,6 +43,7 @@ export default function AppRoutes() {
   return (
     <>
       <TitleManager />
+      <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-6"><PageSkeleton /></div>}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route element={<PublicShell />}>
@@ -73,8 +75,8 @@ export default function AppRoutes() {
             <Route path="/range/:id" element={<PracticeSessionPage />} />
             <Route path="/short-game" element={<PracticeListPage type="short_game" />} />
             <Route path="/short-game/:id" element={<PracticeSessionPage />} />
-            <Route path="/compare" element={<Suspense fallback={<Skeleton className="h-64" />}><ComparePage /></Suspense>} />
-            <Route path="/trends" element={<Suspense fallback={<Skeleton className="h-64" />}><TrendsPage /></Suspense>} />
+            <Route path="/compare" element={<ComparePage />} />
+            <Route path="/trends" element={<TrendsPage />} />
             <Route element={<AdminRoute />}>
               <Route element={<AdminShell />}>
                 <Route path="/admin" element={<AdminPage />} />
@@ -90,6 +92,7 @@ export default function AppRoutes() {
         <Route path="/dev/components" element={<ComponentsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      </Suspense>
     </>
   )
 }

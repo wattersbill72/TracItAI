@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { Alert, Button, Card, EmptyState, Input, Skeleton } from '@/components/ui'
 import { PATHS, createPractice, listSessions, type PracticeType } from '@/lib/practiceApi'
+import { TTL } from '@/lib/queryTtl'
 
 const COPY = {
   range: { title: 'Range sessions', noun: 'range session', focus: 'Working on', placeholder: '6-iron ball position and early release', note: 'Film down the line and face-on if you can; clips import the same way as on a round.' },
@@ -17,7 +18,7 @@ export default function PracticeListPage({ type }: { type: PracticeType }) {
   const [date, setDate] = useState(today)
   const [intention, setIntention] = useState('')
   const [cameras, setCameras] = useState(false)
-  const list = useQuery({ queryKey: ['sessions', type], queryFn: () => listSessions({ type, limit: '20' }), staleTime: 30_000 })
+  const list = useQuery({ queryKey: ['sessions', type], queryFn: () => listSessions({ type, limit: '20' }), staleTime: TTL.sessionList })
   const create = useMutation({
     mutationFn: () => createPractice({ type, sessionDate: date, intention: intention.trim() || undefined, camerasConfigured: cameras }),
     onSuccess: (r) => navigate(`${PATHS[type]}/${r.session.id}`),

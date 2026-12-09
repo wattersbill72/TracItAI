@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Badge, Button, Card, Input, Modal, Spinner, Table } from '@/components/ui'
 import { ApiError, api } from '@/lib/api'
 import { toInt } from './holeRows'
+import { TTL } from '@/lib/queryTtl'
 
 interface Hole {
   id: string
@@ -54,6 +55,7 @@ export default function CourseDetailPage() {
   const { data, isLoading, error: loadError } = useQuery({
     queryKey: ['course', id],
     queryFn: () => api.get<{ course: Course }>(`/api/courses/${id}`),
+    staleTime: TTL.course,
     retry: false,
   })
   const course = data?.course

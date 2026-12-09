@@ -5,6 +5,7 @@ import { Alert, Button, Card, EmptyState, Skeleton } from '@/components/ui'
 import { tagLabel } from '@/lib/tags'
 import { compareApi, type ClubComparison } from '@/lib/trendsApi'
 import { cn } from '@/lib/utils'
+import { TTL } from '@/lib/queryTtl'
 
 const MIN = 5
 const pct = (n: number) => `${Math.round(n * 100)}%`
@@ -49,7 +50,7 @@ function Table({ c }: { c: ClubComparison }) {
 
 export default function ComparePage() {
   const [params, setParams] = useSearchParams()
-  const q = useQuery({ queryKey: ['compare'], queryFn: compareApi.clubs, staleTime: 60_000 })
+  const q = useQuery({ queryKey: ['compare'], queryFn: compareApi.clubs, staleTime: TTL.trends })
   if (q.isLoading) return <Skeleton className="h-64" />
   if (q.isError) return <Alert variant="error" title="Could not load the comparison"><Button size="sm" variant="secondary" onClick={() => q.refetch()}>Retry</Button></Alert>
   const clubs = q.data ?? []

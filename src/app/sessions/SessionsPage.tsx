@@ -6,6 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Dumbbell, Flag, Target, Trash2
 import { Alert, Button, Card, EmptyState, Modal, Skeleton } from '@/components/ui'
 import { deleteSession, listSessions, type SessionListItem } from '@/lib/practiceApi'
 import { cn } from '@/lib/utils'
+import { TTL } from '@/lib/queryTtl'
 
 type TypeFilter = 'all' | 'round' | 'range' | 'short_game'
 const FILTERS: { id: TypeFilter; label: string }[] = [
@@ -30,7 +31,7 @@ export default function SessionsPage({ initialType = 'all' }: { initialType?: Ty
   const params: Record<string, string> = { type, page: String(page) }
   if (from) params.from = from
   if (to) params.to = to
-  const list = useQuery({ queryKey: ['sessions', 'history', type, from, to, page], queryFn: () => listSessions(params), placeholderData: (prev) => prev, staleTime: 30_000 })
+  const list = useQuery({ queryKey: ['sessions', 'history', type, from, to, page], queryFn: () => listSessions(params), placeholderData: (prev) => prev, staleTime: TTL.sessionList })
   const del = useMutation({
     mutationFn: (id: string) => deleteSession(id),
     onSuccess: () => {

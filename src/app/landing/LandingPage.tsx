@@ -1,7 +1,10 @@
+import { Suspense, lazy } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui'
 import { Logo } from '@/components/layout/AppShell'
-import WaitlistForm from '@/components/WaitlistForm'
+
+// Below the fold: loads form validation code only when the page renders it.
+const WaitlistForm = lazy(() => import('@/components/WaitlistForm'))
 
 const PROBLEMS = [
   { title: 'You record your swing', body: 'Hours of GoPro footage. You watch it once. It goes nowhere.' },
@@ -141,7 +144,9 @@ export default function LandingPage() {
             your spot is ready.
           </p>
           <div className="mt-6">
-            <WaitlistForm messageLabel="What are you hoping to improve? (optional)" />
+            <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-brand-slate-100" />}>
+              <WaitlistForm messageLabel="What are you hoping to improve? (optional)" />
+            </Suspense>
           </div>
         </section>
       </main>

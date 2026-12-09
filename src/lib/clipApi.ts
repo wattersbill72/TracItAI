@@ -1,4 +1,3 @@
-import { upload } from '@vercel/blob/client'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -62,6 +61,8 @@ export const resolveClarification = (id: string, body: { cameraAngle: 'dtl' | 'f
 export async function uploadClip(file: File, sessionId: string, onProgress: (pct: number) => void): Promise<string> {
   const clipId = crypto.randomUUID()
   const token = useAuthStore.getState().accessToken
+  // Loaded on demand: the Blob client is only needed when a clip is actually uploaded.
+  const { upload } = await import('@vercel/blob/client')
   const blob = await upload(`clips/${useAuthStore.getState().user?.id}/${clipId}/${file.name}`, file, {
     access: 'public',
     handleUploadUrl: '/api/clips/upload-url',

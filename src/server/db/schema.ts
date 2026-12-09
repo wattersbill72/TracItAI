@@ -267,6 +267,8 @@ export const sessions = pgTable(
   (table) => ({
     userIdIdx: index('idx_sessions_user_id').on(table.userId),
     typeIdx: index('idx_sessions_type').on(table.type),
+    // Session lists and trends: a user's sessions in date order.
+    userDateIdx: index('idx_sessions_user_date').on(table.userId, table.sessionDate),
   }),
 )
 
@@ -361,6 +363,7 @@ export const clips = pgTable(
     userIdIdx: index('idx_clips_user_id').on(table.userId),
     sessionIdIdx: index('idx_clips_session_id').on(table.sessionId),
     processingStatusIdx: index('idx_clips_processing_status').on(table.processingStatus),
+    userSessionIdx: index('idx_clips_user_session').on(table.userId, table.sessionId),
   }),
 )
 
@@ -408,6 +411,8 @@ export const shots = pgTable(
   (table) => ({
     userIdIdx: index('idx_shots_user_id').on(table.userId),
     sessionIdIdx: index('idx_shots_session_id').on(table.sessionId),
+    // Hole views and per-hole recomputation.
+    sessionHoleIdx: index('idx_shots_session_hole').on(table.sessionId, table.holeNumber),
   }),
 )
 
@@ -431,7 +436,10 @@ export const shotClips = pgTable('shot_clips', {
   cvError: text('cv_error'),
   cvCompletedAt: timestamp('cv_completed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => ({
+  shotIdx: index('idx_shot_clips_shot_id').on(table.shotId),
+  clipIdx: index('idx_shot_clips_clip_id').on(table.clipId),
+}))
 
 export const shotTags = pgTable(
   'shot_tags',
@@ -471,7 +479,10 @@ export const clarificationQueue = pgTable('clarification_queue', {
   resolution: jsonb('resolution'),
   learnFromResolution: boolean('learn_from_resolution').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => ({
+  // The open review queue per user (dashboard badge, import page).
+  userOpenIdx: index('idx_clarification_user_resolved').on(table.userId, table.resolvedAt),
+}))
 
 // SG baseline lookup (Broadie tables — seeded in Issue 004)
 export const sgBaseline = pgTable(

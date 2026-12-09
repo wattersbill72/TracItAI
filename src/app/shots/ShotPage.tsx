@@ -12,6 +12,7 @@ import { CLUBS } from '@/lib/clubs'
 import { LIE_LABELS, RESULT_LABELS } from '@/lib/roundApi'
 import { editShot, getShot, saveSgOverride, type ShotDetail } from '@/lib/shotApi'
 import { fmtSG } from '@/lib/roundStats'
+import { TTL } from '@/lib/queryTtl'
 
 const CAT_LABEL = { off_tee: 'Off the tee', approach: 'Approach', around_green: 'Around the green', putting: 'Putting' } as const
 const sel = 'h-9 w-full rounded-md border border-brand-slate-200 bg-white px-2 text-sm dark:border-brand-slate-600 dark:bg-brand-slate-800'
@@ -75,7 +76,7 @@ export default function ShotPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
-  const q = useQuery({ queryKey: ['shot', id], queryFn: () => getShot(id), retry: false })
+  const q = useQuery({ queryKey: ['shot', id], queryFn: () => getShot(id), staleTime: TTL.shot, retry: false })
   if (q.isPending) return <Spinner />
   if (q.isError || !q.data) return <QueryError error={q.error} subject="Shot" onRetry={() => void q.refetch()} back={{ label: 'Back to dashboard', onClick: () => navigate('/dashboard') }} />
   const s = q.data.shot

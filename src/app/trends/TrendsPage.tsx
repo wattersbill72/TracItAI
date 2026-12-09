@@ -6,6 +6,7 @@ import { Alert, Badge, Button, Card, EmptyState, Skeleton } from '@/components/u
 import { tagLabel } from '@/lib/tags'
 import { cn } from '@/lib/utils'
 import { trendsApi, type ClubStat, type PatternCard, type TrendFilter, type TrendRange, type TrendSummary } from '@/lib/trendsApi'
+import { TTL } from '@/lib/queryTtl'
 
 const PullReleaseChart = lazy(() => import('./TrendsCharts').then((m) => ({ default: m.PullReleaseChart })))
 const SgTrendChart = lazy(() => import('./TrendsCharts').then((m) => ({ default: m.SgTrendChart })))
@@ -157,9 +158,9 @@ export default function TrendsPage() {
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
-  const summary = useQuery({ queryKey: ['trends', 'summary', range, filter], queryFn: () => trendsApi.summary(range, filter), staleTime: 60_000 })
+  const summary = useQuery({ queryKey: ['trends', 'summary', range, filter], queryFn: () => trendsApi.summary(range, filter), staleTime: TTL.trends })
   const enabled = (summary.data?.allTimeRounds ?? 0) >= MIN_ROUNDS
-  const gated = { enabled, staleTime: 60_000 }
+  const gated = { enabled, staleTime: TTL.trends }
   const pull = useQuery({ queryKey: ['trends', 'attr', 'pull', range, filter], queryFn: () => trendsApi.attribute('pull', range, filter), ...gated })
   const release = useQuery({ queryKey: ['trends', 'attr', 'early_release', range, filter], queryFn: () => trendsApi.attribute('early_release', range, filter), ...gated })
   const sg = useQuery({ queryKey: ['trends', 'sg', range, filter], queryFn: () => trendsApi.sgTrend(range, filter), ...gated })
