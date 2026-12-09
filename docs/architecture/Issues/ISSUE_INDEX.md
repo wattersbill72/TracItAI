@@ -133,6 +133,8 @@
 | 051 | `issue-051-mobile-ux.md` | Mobile UX pass — touch targets, swipe, one-thumb form | all |
 | 052 | `issue-052-performance.md` | Performance audit — bundle size, query optimization, caching | all |
 | 053 | `issue-053-arccos-scaffold.md` | Arccos integration scaffold — schema hooks, settings placeholder | all |
+| 054 | `issue-054-privacy-terms-pages.md` | Privacy Policy + Terms of Service pages replace ComingSoon | 012 |
+| 055 | `issue-055-golf-ball-detection.md` | Golf-specific ball detection model (fine-tune, eval set, pinned weights) | 040, 041 |
 
 ---
 
