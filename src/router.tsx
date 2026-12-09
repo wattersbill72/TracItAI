@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import LandingPage from '@/app/landing/LandingPage'
 import LoginPage from '@/app/auth/LoginPage'
@@ -29,13 +30,15 @@ import AppShell from '@/components/layout/AppShell'
 import AdminShell from '@/components/layout/AdminShell'
 import PublicShell from '@/components/layout/PublicShell'
 import { AdminRoute, ProtectedRoute } from '@/components/auth/RouteGuards'
+import { Skeleton } from '@/components/ui'
+
+const TrendsPage = lazy(() => import('@/app/trends/TrendsPage'))
 
 // Routes owned by later issues render a placeholder until built.
 const PLACEHOLDERS: [string, string][] = [
   ['/rounds', 'My Rounds'],
   ['/range', 'Range Sessions'],
   ['/short-game', 'Short Game'],
-  ['/trends', 'Trends'],
 ]
 
 export default function AppRoutes() {
@@ -67,6 +70,7 @@ export default function AppRoutes() {
             <Route path="/courses" element={<CourseLibraryPage />} />
             <Route path="/courses/new" element={<CourseSetupPage />} />
             <Route path="/courses/:id" element={<CourseDetailPage />} />
+            <Route path="/trends" element={<Suspense fallback={<Skeleton className="h-64" />}><TrendsPage /></Suspense>} />
             {PLACEHOLDERS.map(([path, title]) => (
               <Route key={path} path={path} element={<ComingSoon title={title} />} />
             ))}

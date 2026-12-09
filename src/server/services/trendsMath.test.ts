@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { correlations, parseRange, phi, rangeStart, type TaggedShot } from './trendsMath'
+import { correlations, parseFilter, parseRange, phi, previousWindow, rangeStart, type TaggedShot } from './trendsMath'
 
 const shot = (i: number, ...tags: [string, string][]): TaggedShot => ({ id: String(i), tags: tags.map(([key, category]) => ({ key, category })) })
 
@@ -40,4 +40,16 @@ test('range handling', () => {
   assert.equal(parseRange('90'), '90')
   assert.equal(parseRange('bogus'), '30')
   assert.equal(parseRange(undefined, '90'), '90')
+})
+
+test('previousWindow: equal-length span before the range; none for season', () => {
+  const now = new Date('2026-06-30T12:00:00Z')
+  assert.deepEqual(previousWindow('30', now), { from: '2026-05-01', to: '2026-05-31' })
+  assert.equal(previousWindow('season', now), null)
+})
+
+test('parseFilter: keeps well-formed club and tag, drops the rest', () => {
+  assert.deepEqual(parseFilter({ club: 'Driver', tag: 'early_release' }), { club: 'Driver', tag: 'early_release' })
+  assert.deepEqual(parseFilter({ club: '', tag: 'Bad Tag!' }), { club: undefined, tag: undefined })
+  assert.deepEqual(parseFilter({ club: ['7i', 'x'] }), { club: '7i', tag: undefined })
 })

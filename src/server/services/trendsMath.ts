@@ -62,6 +62,32 @@ export function rangeStart(range: Range, now = new Date()): string {
   return d.toISOString().slice(0, 10)
 }
 
+/** The window of equal length immediately before the range, for trend arrows. 'season' has no comparable window. */
+export function previousWindow(range: Range, now = new Date()): { from: string; to: string } | null {
+  if (range === 'season') return null
+  const days = Number(range)
+  const to = rangeStart(range, now)
+  const from = new Date(new Date(`${to}T00:00:00Z`).getTime() - days * 86_400_000).toISOString().slice(0, 10)
+  return { from, to }
+}
+
+export interface TrendFilter {
+  club?: string
+  tag?: string
+}
+
+const first = (v: unknown) => (Array.isArray(v) ? v[0] : v)
+
+/** Optional `club` and `tag` query params; malformed values are ignored rather than rejected. */
+export function parseFilter(query: Record<string, unknown>): TrendFilter {
+  const club = first(query.club)
+  const tag = first(query.tag)
+  return {
+    club: typeof club === 'string' && club.length > 0 && club.length <= 30 ? club : undefined,
+    tag: typeof tag === 'string' && /^[a-z0-9_]{1,60}$/.test(tag) ? tag : undefined,
+  }
+}
+
 export const parseRange = (v: unknown, fallback: Range = '30'): Range => (v === '7' || v === '30' || v === '90' || v === 'season' ? v : fallback)
 
 export const round1 = (n: number) => Math.round(n * 10) / 10

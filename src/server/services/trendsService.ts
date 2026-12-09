@@ -1,27 +1,45 @@
-import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { CAUSE_CATEGORIES, EFFECT_CATEGORIES, MISHIT_KEYS } from '../../lib/tags'
 import { db } from '../db'
 import { holeSummaries, sessions, shotTags, shots } from '../db/schema'
 import { notDraft } from './shotService'
-import { correlations, rangeStart, round1, round3, type Range, type TaggedShot } from './trendsMath'
+import { correlations, previousWindow, rangeStart, round1, round3, type Range, type TaggedShot, type TrendFilter } from './trendsMath'
 
 const MAX_SHOTS = 20000
 
 /** Rounds (sessions) of the caller inside the range. Every trends query starts here, so all are scoped by userId. */
-async function roundsInRange(userId: string, range: Range) {
+async function roundsInRange(userId: string, range: Range, window?: { from: string; to: string }) {
   return db
     .select({ id: sessions.id, date: sessions.sessionDate })
     .from(sessions)
-    .where(and(eq(sessions.userId, userId), eq(sessions.type, 'round'), gte(sessions.sessionDate, rangeStart(range))))
+    .where(
+      and(
+        eq(sessions.userId, userId),
+        eq(sessions.type, 'round'),
+        gte(sessions.sessionDate, window?.from ?? rangeStart(range)),
+        window ? lt(sessions.sessionDate, window.to) : undefined,
+      ),
+    )
     .orderBy(asc(sessions.sessionDate))
 }
 
-async function shotsFor(userId: string, sessionIds: string[]) {
+/** The caller's non-draft shots in the given rounds, narrowed by the optional club and tag filter. */
+async function shotsFor(userId: string, sessionIds: string[], filter: TrendFilter = {}) {
   if (!sessionIds.length) return []
   return db
     .select()
     .from(shots)
-    .where(and(eq(shots.userId, userId), inArray(shots.sessionId, sessionIds), notDraft))
+    .where(
+      and(
+        eq(shots.userId, userId),
+        inArray(shots.sessionId, sessionIds),
+        notDraft,
+        filter.club ? eq(shots.club, filter.club) : undefined,
+        filter.tag
+          ? inArray(shots.id, db.select({ id: shotTags.shotId }).from(shotTags).where(and(eq(shotTags.tagKey, filter.tag), sql`${shotTags.userConfirmed} is distinct from false`)))
+          : undefined,
+      ),
+    )
     .limit(MAX_SHOTS)
 }
 
@@ -30,36 +48,70 @@ const live = sql`${shotTags.userConfirmed} is distinct from false`
 /** A tag counts as confirmed when the user added or accepted it. */
 const confirmed = sql`(${shotTags.userConfirmed} = true or ${shotTags.source} = 'user')`
 
-export async function summary(userId: string, range: Range) {
-  const rounds = await roundsInRange(userId, range)
-  const ids = rounds.map((r) => r.id)
-  const holes = ids.length ? await db.select().from(holeSummaries).where(and(eq(holeSummaries.userId, userId), inArray(holeSummaries.sessionId, ids))) : []
-  const shotRows = await shotsFor(userId, ids)
+interface CoreStats {
+  avgScore: number | null
+  firPct: number | null
+  girPct: number | null
+  avgPutts: number | null
+  pullRate: number | null
+}
 
-  const byRound = new Map<string, { score: number; holes: number; putts: number; puttHoles: number }>()
+/** Scoring and pull-rate stats for a set of rounds. Under a filter, scoring uses only holes where a matching shot was hit. */
+async function coreStats(userId: string, ids: string[], filter: TrendFilter) {
+  const holesAll = ids.length ? await db.select().from(holeSummaries).where(and(eq(holeSummaries.userId, userId), inArray(holeSummaries.sessionId, ids))) : []
+  const shotRows = await shotsFor(userId, ids, filter)
+  const filtered = Boolean(filter.club || filter.tag)
+  const played = new Set(shotRows.map((s) => `${s.sessionId}:${s.holeNumber}`))
+  const holes = filtered ? holesAll.filter((h) => played.has(`${h.sessionId}:${h.holeNumber}`)) : holesAll
+
+  const byRound = new Map<string, { score: number; holes: number; putts: number }>()
   for (const h of holes) {
     if (h.score == null) continue
-    const r = byRound.get(h.sessionId) ?? { score: 0, holes: 0, putts: 0, puttHoles: 0 }
+    const r = byRound.get(h.sessionId) ?? { score: 0, holes: 0, putts: 0 }
     r.score += h.score
     r.holes++
-    if (h.putts != null) { r.putts += h.putts; r.puttHoles++ }
+    r.putts += h.putts ?? 0
     byRound.set(h.sessionId, r)
   }
-  // A round counts toward scoring averages only when at least nine holes were entered.
-  const full = [...byRound.values()].filter((r) => r.holes >= 9)
+  // A round counts toward scoring averages only when at least nine holes were entered; a filter makes round totals meaningless.
+  const full = filtered ? [] : [...byRound.values()].filter((r) => r.holes >= 9)
   const scored = holes.filter((h) => h.score != null)
   const fir = scored.filter((h) => h.fairwayHit != null)
   const gir = scored.filter((h) => h.gir != null)
   const avg = (xs: number[]) => (xs.length ? round1(xs.reduce((a, b) => a + b, 0) / xs.length) : null)
+  const tagged = shotRows.length
+    ? await db.select({ shotId: shotTags.shotId }).from(shotTags).where(and(inArray(shotTags.shotId, shotRows.map((s) => s.id)), eq(shotTags.tagKey, 'pull'), live))
+    : []
+  const stats: CoreStats = {
+    avgScore: avg(full.map((r) => r.score)),
+    firPct: fir.length ? Math.round((fir.filter((h) => h.fairwayHit).length / fir.length) * 100) : null,
+    girPct: gir.length ? Math.round((gir.filter((h) => h.gir).length / gir.length) * 100) : null,
+    avgPutts: avg(full.map((r) => r.putts)),
+    pullRate: shotRows.length ? Math.round((new Set(tagged.map((t) => t.shotId)).size / shotRows.length) * 100) : null,
+  }
+  return { stats, shotRows }
+}
+
+export async function summary(userId: string, range: Range, filter: TrendFilter = {}) {
+  const rounds = await roundsInRange(userId, range)
+  const ids = rounds.map((r) => r.id)
+  const { stats, shotRows } = await coreStats(userId, ids, filter)
+  const prevWindow = previousWindow(range)
+  const prev = prevWindow ? await roundsInRange(userId, range, prevWindow) : []
+  const previous = prev.length ? (await coreStats(userId, prev.map((r) => r.id), filter)).stats : null
+  const [{ n: allTimeRounds }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(sessions)
+    .where(and(eq(sessions.userId, userId), eq(sessions.type, 'round')))
+
   const sgRounds = new Set(shotRows.filter((s) => s.sgTotal !== null).map((s) => s.sessionId))
   const sum = (k: 'sgTotal' | 'sgOffTee' | 'sgApproach' | 'sgAroundGreen' | 'sgPutting') =>
     sgRounds.size ? round3(shotRows.reduce((a, s) => a + Number(s[k] ?? 0), 0) / sgRounds.size) : null
   return {
     totalRounds: rounds.length,
-    avgScore: avg(full.map((r) => r.score)),
-    firPct: fir.length ? Math.round((fir.filter((h) => h.fairwayHit).length / fir.length) * 100) : null,
-    girPct: gir.length ? Math.round((gir.filter((h) => h.gir).length / gir.length) * 100) : null,
-    avgPutts: avg(full.map((r) => r.putts)),
+    allTimeRounds,
+    ...stats,
+    previous,
     sgTotal: sum('sgTotal'),
     sgOffTee: sum('sgOffTee'),
     sgApproach: sum('sgApproach'),
@@ -69,11 +121,11 @@ export async function summary(userId: string, range: Range) {
 }
 
 /** Share of the round's shots carrying a tag, per round, oldest first. */
-export async function attributeTrend(userId: string, key: string, range: Range) {
+export async function attributeTrend(userId: string, key: string, range: Range, filter: TrendFilter = {}) {
   const rounds = await roundsInRange(userId, range)
   if (!rounds.length) return []
   const ids = rounds.map((r) => r.id)
-  const shotRows = await shotsFor(userId, ids)
+  const shotRows = await shotsFor(userId, ids, filter)
   const tagged = shotRows.length
     ? await db.select({ shotId: shotTags.shotId }).from(shotTags).where(and(inArray(shotTags.shotId, shotRows.map((s) => s.id)), eq(shotTags.tagKey, key), live))
     : []
@@ -103,9 +155,10 @@ export async function correlationReport(userId: string) {
   return correlations(list, CAUSE_CATEGORIES, EFFECT_CATEGORIES)
 }
 
-export async function byClub(userId: string, range: Range) {
+/** Per-club stats. The club filter does not apply (the table lists every club); the tag filter does. */
+export async function byClub(userId: string, range: Range, filter: TrendFilter = {}) {
   const rounds = await roundsInRange(userId, range)
-  const shotRows = (await shotsFor(userId, rounds.map((r) => r.id))).filter((s) => s.club)
+  const shotRows = (await shotsFor(userId, rounds.map((r) => r.id), { tag: filter.tag })).filter((s) => s.club)
   const tags = shotRows.length ? await db.select({ shotId: shotTags.shotId, key: shotTags.tagKey }).from(shotTags).where(and(inArray(shotTags.shotId, shotRows.map((s) => s.id)), live)) : []
   const tagsOf = new Map<string, string[]>()
   for (const t of tags) tagsOf.set(t.shotId, [...(tagsOf.get(t.shotId) ?? []), t.key])
@@ -130,9 +183,9 @@ export async function byClub(userId: string, range: Range) {
     .sort((a, b) => b.shots - a.shots)
 }
 
-export async function sgTrend(userId: string, range: Range) {
+export async function sgTrend(userId: string, range: Range, filter: TrendFilter = {}) {
   const rounds = await roundsInRange(userId, range)
-  const shotRows = await shotsFor(userId, rounds.map((r) => r.id))
+  const shotRows = await shotsFor(userId, rounds.map((r) => r.id), filter)
   return rounds
     .map((r) => {
       const list = shotRows.filter((s) => s.sessionId === r.id && s.sgTotal !== null)

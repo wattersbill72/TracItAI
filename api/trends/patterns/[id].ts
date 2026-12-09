@@ -10,5 +10,5 @@ export default withAuth(async (req, res) => {
   if (!UUID_RE.test(id)) return res.status(404).json({ error: 'Pattern not found', code: 'NOT_FOUND' })
   if (!(await dismissPattern(req.user.id, id))) return res.status(404).json({ error: 'Pattern not found', code: 'NOT_FOUND' })
   await recordEvent({ eventType: 'pattern.dismissed', userId: req.user.id, properties: {} })
-  return res.status(204).end()
+  return res.status(200).json({ success: true })
 })
