@@ -14,6 +14,7 @@ import AdminInvitesPage from '@/app/admin/AdminInvitesPage'
 import AdminTelemetryPage from '@/app/admin/AdminTelemetryPage'
 import ComponentsPage from '@/app/dev/ComponentsPage'
 import NewRoundPage from '@/app/rounds/NewRoundPage'
+import EnterShotsPage from '@/app/rounds/EnterShotsPage'
 import CourseLibraryPage from '@/app/courses/CourseLibraryPage'
 import CourseDetailPage from '@/app/courses/CourseDetailPage'
 import CourseSetupPage from '@/app/courses/CourseSetupPage'
@@ -29,7 +30,6 @@ import { AdminRoute, ProtectedRoute } from '@/components/auth/RouteGuards'
 const PLACEHOLDERS: [string, string][] = [
   ['/rounds', 'My Rounds'],
   ['/rounds/:id', 'Round'],
-  ['/rounds/:id/enter', 'Enter Shots'],
   ['/rounds/:id/holes/:n', 'Hole'],
   ['/shots/:id', 'Shot'],
   ['/import', 'Import Clips'],
@@ -59,6 +59,7 @@ export default function AppRoutes() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/rounds/new" element={<NewRoundPage />} />
+            <Route path="/rounds/:id/enter" element={<EnterShotsPage />} />
             <Route path="/courses" element={<CourseLibraryPage />} />
             <Route path="/courses/new" element={<CourseSetupPage />} />
             <Route path="/courses/:id" element={<CourseDetailPage />} />
