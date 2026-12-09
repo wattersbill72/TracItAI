@@ -69,6 +69,8 @@ function isHoleComplete(score: number | null | undefined, list: { shotResult: st
   return score === list.length + list.filter((s) => isPenaltyShot(s.shotResult)).length
 }
 
+// ARCCOS_INTEGRATION: Replace manual SG with Arccos API data when available
+// See: src/server/services/arccosService.ts
 function sgColumns(sg: ReturnType<typeof computeHoleShotSG>[number]) {
   const v = sg ? sg.sgTotal.toFixed(3) : null
   return {

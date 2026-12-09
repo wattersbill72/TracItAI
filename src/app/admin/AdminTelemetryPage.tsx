@@ -1,7 +1,7 @@
 import { Suspense, lazy, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
-import { Alert, Card, Skeleton, Table, Tabs } from '@/components/ui'
+import { Alert, Badge, Card, Skeleton, Table, Tabs } from '@/components/ui'
 import { api } from '@/lib/api'
 import type { Point } from './TelemetryCharts'
 
@@ -43,6 +43,7 @@ export default function AdminTelemetryPage() {
     staleTime: 0,
     refetchInterval: 60_000,
   })
+  const arccos = useQuery({ queryKey: ['admin', 'arccos'], queryFn: () => api.get<{ enabled: boolean; status: string }>('/api/admin/arccos'), staleTime: 5 * 60_000 })
   const s = data?.summary
   const cards: [string, number | undefined][] = [
     ['Total users', s?.totalUsers],
@@ -67,6 +68,16 @@ export default function AdminTelemetryPage() {
           </Card>
         ))}
       </div>
+
+      <Card>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="font-medium">Arccos integration</p>
+            <p className="text-sm text-brand-slate-500">Strokes gained currently comes from the built-in calculation or manual entry.</p>
+          </div>
+          {arccos.isLoading ? <Skeleton className="h-6 w-32" /> : <Badge variant={arccos.data?.enabled ? 'green' : 'amber'}>{arccos.data?.status ?? 'Status unavailable'}</Badge>}
+        </div>
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <ChartCard title="Daily active users" loading={isLoading}>

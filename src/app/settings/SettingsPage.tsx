@@ -157,9 +157,15 @@ function ServicesSection() {
           <span>Golf Intelligence API</span>
           <Badge variant="green">Active ✓</Badge>
         </li>
-        <li className="flex items-center justify-between py-3">
-          <span>Arccos</span>
-          <Badge>Coming soon</Badge>
+        <li className="py-3">
+          <div className="flex items-center justify-between">
+            <span>Arccos</span>
+            <Badge>Coming soon</Badge>
+          </div>
+          <p className="mt-1 text-sm text-brand-slate-500">
+            Coming soon: API access pending. Arccos has not opened its API to apps yet. Until it does, strokes gained comes from the built-in
+            calculation, and you can enter Arccos figures by hand on a shot.
+          </p>
         </li>
       </ul>
     </Card>

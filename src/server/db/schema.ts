@@ -58,6 +58,8 @@ export const shotShapeEnum = pgEnum('shot_shape', [
   'push',
   'pull',
 ])
+// ARCCOS_INTEGRATION: 'arccos_override' marks SG taken from Arccos instead of the built-in calculation.
+// Today the manual SG entry writes it; the sync will write it from the API.
 export const sgSourceEnum = pgEnum('sg_source', ['calculated', 'arccos_override', 'manual'])
 export const cvProcessingStatusEnum = pgEnum('cv_processing_status', [
   'pending',
@@ -257,6 +259,8 @@ export const sessions = pgTable(
     windDescription: text('wind_description'),
     notes: text('notes'),
     entryMethod: sessionEntryMethodEnum('entry_method'),
+    // ARCCOS_INTEGRATION: set when a round is synced from Arccos.
+    // See: src/server/services/arccosService.ts
     arccosRoundId: text('arccos_round_id'),
     /** Range sessions: what the player is working on. */
     intention: text('intention'),
@@ -405,6 +409,8 @@ export const shots = pgTable(
     /** null on a voice shot = unreviewed draft; true once the user confirmed or edited it. */
     userConfirmed: boolean('user_confirmed'),
     shotTimestamp: timestamp('shot_timestamp', { withTimezone: true }),
+    // ARCCOS_INTEGRATION: set when a shot is synced from Arccos.
+    // See: src/server/services/arccosService.ts
     arccosShotId: text('arccos_shot_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

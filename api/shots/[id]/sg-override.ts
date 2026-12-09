@@ -34,6 +34,8 @@ export default withAuth(async (req, res) => {
       sgAroundGreen: d.sgAroundGreen == null ? null : d.sgAroundGreen.toFixed(3),
       sgPutting: d.sgPutting == null ? null : d.sgPutting.toFixed(3),
       sgTotal: total.toFixed(3),
+      // ARCCOS_INTEGRATION: Replace manual SG with Arccos API data when available
+      // See: src/server/services/arccosService.ts
       sgSource: 'arccos_override',
     })
     .where(and(eq(shots.id, shot.id), eq(shots.userId, userId)))

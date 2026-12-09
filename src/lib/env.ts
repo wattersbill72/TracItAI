@@ -20,6 +20,8 @@ const envSchema = z.object({
   MODAL_DISPATCH_URL: z.string().url().optional(),
   /** Shared secret Vercel Cron sends as a bearer token. Unset = cron endpoints return 503. */
   CRON_SECRET: z.string().min(16).optional(),
+  /** Feature flag for the Arccos integration. Off until Arccos grants API access and arccosService is implemented. */
+  ARCCOS_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   GOLF_INTELLIGENCE_API_KEY: z.string().min(1),
   GOLF_INTELLIGENCE_BASE_URL: z.string().url().default('https://api.golfintelligence.com'),
   APP_URL: z.string().url(),
