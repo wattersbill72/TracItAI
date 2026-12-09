@@ -19,3 +19,9 @@
 ## Follow-up: Vercel functions crashing (100% error rate)
 `package.json` had `"type": "module"`. Vercel compiles `api/*.ts` as ES modules in that case, and the extensionless relative imports (`../../src/server/db`) fail at load under Node's ESM rules. The `type` field is removed so functions compile to CommonJS. `eslint.config.js` and `vite.config.ts` became `.mjs` / `.mts` to stay ESM; the two tests that use top-level await became `.test.mts`.
 Not confirmed against Vercel's runtime logs: this is the most likely cause, not a proven one.
+
+## Addendum: CommonJS output for Vercel Functions
+
+Vercel compiled `api/*.ts` with the root tsconfig (`module: ESNext`), emitting ESM `import` into `.js` files that Node loaded as CommonJS (no `"type":"module"`), so every function failed with "Cannot use import statement outside a module".
+`api/tsconfig.json` now overrides `module: CommonJS`, `moduleResolution: Node10`, `esModuleInterop: true` for the functions only. The Vite client keeps the root config.
+Verified locally: compiling with this config and `require()`-ing five handlers under Node succeeds.
