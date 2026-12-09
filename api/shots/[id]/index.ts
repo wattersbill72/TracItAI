@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import { CLUBS } from '../../../src/lib/clubs'
 import { LIES, SHOT_RESULTS } from '../../../src/lib/schemas/shot'
@@ -21,16 +21,21 @@ const n = (v: string | null) => (v === null ? null : Number(v))
 async function detail(userId: string, shotId: string) {
   const shot = await loadOwnedShot(userId, shotId)
   if (!shot) return null
-  const [links, tags, siblings] = await Promise.all([
+  const [links, tags, siblings, owner] = await Promise.all([
     db.select({ sc: shotClips, clip: clips }).from(shotClips).innerJoin(clips, eq(clips.id, shotClips.clipId)).where(and(eq(shotClips.shotId, shot.id), eq(clips.userId, userId))),
     db.select().from(shotTags).where(eq(shotTags.shotId, shot.id)).orderBy(asc(shotTags.createdAt)),
-    db.select({ id: shots.id, shotNumber: shots.shotNumber }).from(shots).where(and(eq(shots.userId, userId), eq(shots.sessionId, shot.sessionId), eq(shots.holeNumber, shot.holeNumber ?? -1), notDraft)).orderBy(asc(shots.shotNumber)),
+    db.select({ id: shots.id, shotNumber: shots.shotNumber }).from(shots).where(and(eq(shots.userId, userId), eq(shots.sessionId, shot.sessionId), shot.holeNumber === null ? isNull(shots.holeNumber) : eq(shots.holeNumber, shot.holeNumber), notDraft)).orderBy(asc(shots.shotNumber)),
+    loadOwnedSession(userId, shot.sessionId),
   ])
   const at = siblings.findIndex((s) => s.id === shot.id)
   return {
     shot: {
       id: shot.id,
       sessionId: shot.sessionId,
+      sessionType: owner?.type ?? 'round',
+      shotType: shot.shotType,
+      drill: shot.drill,
+      swingThoughts: shot.swingThoughts,
       holeNumber: shot.holeNumber,
       shotNumber: shot.shotNumber,
       club: shot.club,

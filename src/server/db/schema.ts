@@ -258,6 +258,10 @@ export const sessions = pgTable(
     notes: text('notes'),
     entryMethod: sessionEntryMethodEnum('entry_method'),
     arccosRoundId: text('arccos_round_id'),
+    /** Range sessions: what the player is working on. */
+    intention: text('intention'),
+    /** Soft delete: a deleted session is hidden everywhere but its rows stay for referential integrity. */
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
@@ -391,6 +395,10 @@ export const shots = pgTable(
     confidence: numeric('confidence', { precision: 4, scale: 3 }),
     conditions: jsonb('conditions'),
     swingThoughts: text('swing_thoughts'),
+    /** Practice shots: the drill or intention for this shot (range). */
+    drill: text('drill'),
+    /** Short game: chip, pitch, flop, bunker or putt. */
+    shotType: text('shot_type'),
     /** null on a voice shot = unreviewed draft; true once the user confirmed or edited it. */
     userConfirmed: boolean('user_confirmed'),
     shotTimestamp: timestamp('shot_timestamp', { withTimezone: true }),

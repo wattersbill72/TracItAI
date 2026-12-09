@@ -26,6 +26,10 @@ export interface ShotClipDto {
 export interface ShotDetail {
   id: string
   sessionId: string
+  sessionType: 'round' | 'range' | 'short_game'
+  shotType: string | null
+  drill: string | null
+  swingThoughts: string | null
   holeNumber: number | null
   shotNumber: number | null
   club: string | null

@@ -90,11 +90,13 @@ export default function ShotPage() {
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="sm" disabled={!s.prevShotId} onClick={() => s.prevShotId && navigate(`/shots/${s.prevShotId}`)}><ChevronLeft className="h-4 w-4" /> Previous</Button>
-        <Link to={`/rounds/${s.sessionId}/holes/${s.holeNumber}`} className="text-sm font-medium hover:underline">Hole {s.holeNumber} · Shot {s.shotNumber}</Link>
+        <Link to={s.sessionType === 'round' ? `/rounds/${s.sessionId}/holes/${s.holeNumber}` : `/${s.sessionType === 'range' ? 'range' : 'short-game'}/${s.sessionId}`} className="text-sm font-medium hover:underline">
+          {s.sessionType === 'round' ? `Hole ${s.holeNumber} · Shot ${s.shotNumber}` : `${s.sessionType === 'range' ? 'Range' : 'Short game'}${s.shotType ? ` · ${s.shotType}` : ''} · Shot ${s.shotNumber}`}
+        </Link>
         <Button variant="ghost" size="sm" disabled={!s.nextShotId} onClick={() => s.nextShotId && navigate(`/shots/${s.nextShotId}`)}>Next <ChevronRight className="h-4 w-4" /></Button>
       </div>
 
-      <ShotVideo shotId={s.id} clips={s.clips} label={summary} />
+      <ShotVideo shotId={s.id} clips={s.clips} label={summary} shortGame={s.sessionType === 'short_game'} />
 
       <Card className="space-y-2">
         {editing ? (

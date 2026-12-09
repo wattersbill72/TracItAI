@@ -20,7 +20,7 @@ const ACTIONS = [
 
 const TYPE_LABEL = { round: 'Round', range: 'Range', short_game: 'Short game' } as const
 const viewPath = (s: DashboardData['recentSessions'][number]) =>
-  s.type === 'round' ? `/rounds/${s.id}` : s.type === 'range' ? '/range' : '/short-game'
+  s.type === 'round' ? `/rounds/${s.id}` : s.type === 'range' ? `/range/${s.id}` : `/short-game/${s.id}`
 
 export default function DashboardPage() {
   const { user } = useAuth()

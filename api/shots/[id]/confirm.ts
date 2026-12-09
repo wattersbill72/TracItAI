@@ -40,6 +40,18 @@ export default withAuth(async (req, res) => {
     return res.status(200).json({ shot: null })
   }
 
+  const owner = await loadOwnedSession(userId, draft.sessionId)
+  if (owner && owner.type !== 'round') {
+    // Practice shots have no hole or SG: confirming keeps the spoken data, numbering the shot if it has no number.
+    const next = draft.shotNumber ?? ((await db.select({ n: sql<number>`coalesce(max(${shots.shotNumber}), 0)::int` }).from(shots).where(and(eq(shots.userId, userId), eq(shots.sessionId, owner.id))))[0]?.n ?? 0) + 1
+    await db
+      .update(shots)
+      .set({ shotNumber: next, club: d.club ?? draft.club, userConfirmed: true, ...(draft.swingThoughts && !draft.notes ? { notes: draft.swingThoughts.slice(0, 280) } : {}) })
+      .where(and(eq(shots.id, id), eq(shots.userId, userId)))
+    const [saved] = await db.select().from(shots).where(and(eq(shots.id, id), eq(shots.userId, userId))).limit(1)
+    return res.status(200).json({ shot: shotDto(saved) })
+  }
+
   const holeNumber = d.holeNumber ?? draft.holeNumber
   const shotNumber = d.shotNumber ?? draft.shotNumber
   if (!holeNumber || !shotNumber) return res.status(400).json({ error: 'Hole and shot number are required', code: 'VALIDATION_ERROR' })

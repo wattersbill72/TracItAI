@@ -43,12 +43,15 @@ export interface ImportStatus {
 }
 export interface RoundListItem {
   id: string
+  type: 'round' | 'range' | 'short_game'
   sessionDate: string
   teeUsed: string | null
   courseName: string | null
+  intention: string | null
 }
 
-export const listRounds = () => api.get<{ rounds: RoundListItem[] }>('/api/sessions')
+/** Every session clips can attach to (rounds and practice), newest first. */
+export const listRounds = () => api.get<{ sessions: RoundListItem[] }>('/api/sessions?type=all&limit=50').then((r) => ({ rounds: r.sessions }))
 export const getImportStatus = (sessionId: string) => api.get<ImportStatus>(`/api/sessions/${sessionId}/clip-import-status`)
 export const processClip = (clipId: string, opts: { force?: boolean } = {}) =>
   api.post<{ clip: ClipDto }>(`/api/clips/${clipId}/process${opts.force ? '?force=1' : ''}`)

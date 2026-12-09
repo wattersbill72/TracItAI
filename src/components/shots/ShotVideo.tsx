@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 const ANGLE_LABEL = { dtl: 'DTL', face_on: 'Face-on', unknown: 'Clip' } as const
 const SPEEDS = [1, 0.5, 0.25]
 
-export default function ShotVideo({ shotId, clips, label }: { shotId: string; clips: ShotClipDto[]; label: string }) {
+export default function ShotVideo({ shotId, clips, label, shortGame = false }: { shotId: string; clips: ShotClipDto[]; label: string; shortGame?: boolean }) {
   const qc = useQueryClient()
   const [pick, setPick] = useState<string | null>(null)
   const [speed, setSpeed] = useState(1)
@@ -97,7 +97,8 @@ export default function ShotVideo({ shotId, clips, label }: { shotId: string; cl
       {clip.cvProcessingStatus === 'failed' && (
         <Alert variant="warning">Analysis unavailable{clip.cvError ? `: ${clip.cvError}` : ''}. <button type="button" className="underline" onClick={retry}>Retry</button></Alert>
       )}
-      {clip.cvProcessingStatus === 'complete' && pts.length < 2 && clip.cameraAngle === 'dtl' && <p className="text-xs text-brand-slate-500">The ball was not tracked in this clip, so there is no arc.</p>}
+      {clip.cvProcessingStatus === 'complete' && pts.length < 2 && shortGame && <p className="text-xs text-brand-slate-500">Short-game shots travel too little to draw a ball flight arc; the swing analysis below still applies.</p>}
+      {clip.cvProcessingStatus === 'complete' && pts.length < 2 && !shortGame && clip.cameraAngle === 'dtl' && <p className="text-xs text-brand-slate-500">The ball was not tracked in this clip, so there is no arc.</p>}
       {dispatchError && <Alert variant="error">{dispatchError}</Alert>}
     </div>
   )

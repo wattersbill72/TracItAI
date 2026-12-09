@@ -58,8 +58,10 @@ async function roundContext(c: ClipRow): Promise<RoundContext | null> {
   if (!s) return null
   const holes = await loadRoundHoles(s)
   const [course] = s.courseId ? await db.select({ name: courses.name }).from(courses).where(and(eq(courses.id, s.courseId), eq(courses.createdBy, c.userId))).limit(1) : []
+  const practice = s.type !== 'round'
   return {
-    courseName: course?.name ?? 'Unknown course',
+    practice,
+    courseName: practice ? (s.type === 'range' ? 'Driving range' : 'Short game practice area') : (course?.name ?? 'Unknown course'),
     sessionDate: s.sessionDate,
     teeName: s.teeUsed ?? 'Unknown',
     teeYards: holes.every((h) => h.yards) ? holes.reduce((a, h) => a + (h.yards ?? 0), 0) : null,
@@ -121,7 +123,7 @@ async function stageClassify(c: ClipRow, extracted: ExtractedShot[]): Promise<Cl
     .select({ ts: clips.captureTimestamp, hole: clips.holeNumber })
     .from(clips)
     .where(and(eq(clips.userId, c.userId), eq(clips.sessionId, sessionId), isNotNull(clips.holeNumber), isNotNull(clips.captureTimestamp), sql`${clips.id} <> ${c.id}`))
-  const [s] = await db.select({ d: sessions.sessionDate }).from(sessions).where(and(eq(sessions.id, sessionId), eq(sessions.userId, c.userId))).limit(1)
+  const [s] = await db.select({ d: sessions.sessionDate, type: sessions.type }).from(sessions).where(and(eq(sessions.id, sessionId), eq(sessions.userId, c.userId))).limit(1)
 
   const r = scoreClipAssignment({
     gpmfDeviceName: c.gpmfDeviceName,
@@ -144,12 +146,13 @@ async function stageClassify(c: ClipRow, extracted: ExtractedShot[]): Promise<Cl
 
   const angle = r.angleClassification
   const base = { cameraAngle: angle, angleConfidence: r.angleConfidence.toFixed(3) }
-  if (r.action === 'auto_match') {
+  // Practice sessions have no holes to assign, so a clip is never queued for review; the signals still classify the camera angle.
+  if (r.action === 'auto_match' || s?.type !== 'round') {
     if (draftRows.length) {
       await db.delete(shotClips).where(and(eq(shotClips.clipId, c.id), inArray(shotClips.shotId, draftRows.map((d) => d.id))))
       await db.insert(shotClips).values(draftRows.map((d) => ({ shotId: d.id, clipId: c.id })))
     }
-    return patch(c.id, c.userId, { ...base, holeNumber: r.holeAssignment })
+    return patch(c.id, c.userId, { ...base, holeNumber: s?.type === 'round' ? r.holeAssignment : null })
   }
   await db.insert(clarificationQueue).values({
     userId: c.userId,

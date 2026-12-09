@@ -174,6 +174,12 @@ function ReviewCard({ entry, holes, onDone, active }: { entry: ReviewEntry; hole
   )
 }
 
+/** Where a session lives in the app, by type. */
+const sessionPath = (list: { id: string; type: string }[], id: string) => {
+  const t = list.find((r) => r.id === id)?.type
+  return t === 'range' ? `/range/${id}` : t === 'short_game' ? `/short-game/${id}` : `/rounds/${id}`
+}
+
 export default function ImportPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -267,7 +273,7 @@ export default function ImportPage() {
           onChange={(e) => setParams({ round: e.target.value })}
         >
           {rounds.data.rounds.map((r) => (
-            <option key={r.id} value={r.id}>{r.courseName ?? 'Round'} · {format(parseISO(r.sessionDate), 'MMM d, yyyy')}</option>
+            <option key={r.id} value={r.id}>{r.type === 'round' ? (r.courseName ?? 'Round') : r.type === 'range' ? 'Range' : 'Short game'} · {format(parseISO(r.sessionDate), 'MMM d, yyyy')}</option>
           ))}
         </select>
       </div>
@@ -307,7 +313,7 @@ export default function ImportPage() {
         <Card className="divide-y divide-brand-slate-100 p-0 dark:divide-brand-slate-700">
           {matched.length === 0 && <p className="p-4 text-sm text-brand-slate-500">No matched clips yet.</p>}
           {matched.map((c) => (
-            <Link key={c.id} to={`/rounds/${sessionId}`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-brand-slate-50 dark:hover:bg-brand-slate-800">
+            <Link key={c.id} to={sessionPath(rounds.data.rounds, sessionId)} className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-brand-slate-50 dark:hover:bg-brand-slate-800">
               <span className="truncate">{c.filename}</span>
               <span className="shrink-0 text-brand-slate-500">
                 {c.holeNumber ? `Hole ${c.holeNumber} · ` : ''}{c.cameraAngle === 'dtl' ? 'DTL' : 'Face on'} · {c.matchedShots} shot{c.matchedShots === 1 ? '' : 's'}

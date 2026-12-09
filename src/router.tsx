@@ -23,6 +23,8 @@ import ShotPage from '@/app/shots/ShotPage'
 import CourseLibraryPage from '@/app/courses/CourseLibraryPage'
 import CourseDetailPage from '@/app/courses/CourseDetailPage'
 import CourseSetupPage from '@/app/courses/CourseSetupPage'
+import PracticeListPage from '@/app/practice/PracticeListPage'
+import PracticeSessionPage from '@/app/practice/PracticeSessionPage'
 import NotFoundPage from '@/app/NotFoundPage'
 import ComingSoon from '@/components/ComingSoon'
 import TitleManager from '@/components/TitleManager'
@@ -37,8 +39,6 @@ const TrendsPage = lazy(() => import('@/app/trends/TrendsPage'))
 // Routes owned by later issues render a placeholder until built.
 const PLACEHOLDERS: [string, string][] = [
   ['/rounds', 'My Rounds'],
-  ['/range', 'Range Sessions'],
-  ['/short-game', 'Short Game'],
 ]
 
 export default function AppRoutes() {
@@ -70,6 +70,10 @@ export default function AppRoutes() {
             <Route path="/courses" element={<CourseLibraryPage />} />
             <Route path="/courses/new" element={<CourseSetupPage />} />
             <Route path="/courses/:id" element={<CourseDetailPage />} />
+            <Route path="/range" element={<PracticeListPage type="range" />} />
+            <Route path="/range/:id" element={<PracticeSessionPage />} />
+            <Route path="/short-game" element={<PracticeListPage type="short_game" />} />
+            <Route path="/short-game/:id" element={<PracticeSessionPage />} />
             <Route path="/trends" element={<Suspense fallback={<Skeleton className="h-64" />}><TrendsPage /></Suspense>} />
             {PLACEHOLDERS.map(([path, title]) => (
               <Route key={path} path={path} element={<ComingSoon title={title} />} />

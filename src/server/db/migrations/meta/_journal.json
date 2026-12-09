@@ -50,6 +50,13 @@
       "when": 1796837328032,
       "tag": "0006_pattern_insights",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796837593629,
+      "tag": "0007_practice_sessions",
+      "breakpoints": true
     }
   ]
 }

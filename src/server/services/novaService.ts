@@ -10,6 +10,8 @@ export interface RoundContext {
   teeName: string
   teeYards: number | null
   holes: { hole: number; par: number; yards: number | null }[]
+  /** Set for range and short-game sessions: there are no holes. */
+  practice?: boolean
 }
 
 export interface ExtractedShot {
@@ -33,7 +35,7 @@ Session context:
 - Date: ${ctx.sessionDate}
 - Tees: ${ctx.teeName} (${ctx.teeYards ?? 'unknown'} yards)
 - Hole data: ${JSON.stringify(ctx.holes)}
-
+${ctx.practice ? '- This is a practice session with no holes: return "hole" as null and number the shots in the order spoken.\n' : ''}
 Transcript: "${transcript.replace(/"/g, "'")}"
 
 Extract ALL golf shots mentioned. For each shot return:

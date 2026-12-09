@@ -3,6 +3,7 @@ import { updateRoundSchema } from '../../../src/lib/schemas/course'
 import { db } from '../../../src/server/db'
 import { clips, courses, holeSummaries, sessions, shots } from '../../../src/server/db/schema'
 import { withAuth } from '../../../src/server/middleware/auth'
+import { loadPracticeShots } from '../../../src/server/services/practiceService'
 import { loadOverrides, notDraft, loadOwnedSession, loadRoundHoles, param, shotDto } from '../../../src/server/services/shotService'
 
 export default withAuth(async (req, res) => {
@@ -10,6 +11,19 @@ export default withAuth(async (req, res) => {
   const userId = req.user.id
   let session = await loadOwnedSession(userId, param(req.query.id))
   if (!session) return res.status(404).json({ error: 'Session not found', code: 'NOT_FOUND' })
+
+  if (session.type !== 'round') {
+    if (req.method === 'PUT') return res.status(405).json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' })
+    const [clipRow, practiceShots] = await Promise.all([
+      db.select({ n: count() }).from(clips).where(and(eq(clips.sessionId, session.id), eq(clips.userId, userId))),
+      loadPracticeShots(userId, session.id),
+    ])
+    return res.status(200).json({
+      session: { id: session.id, type: session.type, sessionDate: session.sessionDate, intention: session.intention },
+      shots: practiceShots,
+      clipCount: clipRow[0]?.n ?? 0,
+    })
+  }
 
   if (req.method === 'PUT') {
     const parsed = updateRoundSchema.safeParse(req.body)
