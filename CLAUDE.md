@@ -49,7 +49,7 @@ Core modules: Course Library, Round Setup, Shot Entry (voice + form), Clip Impor
 - **Auth:** Custom JWT — 15-min access tokens + 30-day refresh tokens (httpOnly cookies). No Auth0, Clerk, or NextAuth.
 - **Email:** Resend — all transactional email. `noreply@tracitai.com`.
 - **Video storage:** Vercel Blob — all clip storage. No S3 or Azure storage code in v1.
-- **AI — Transcription:** OpenAI Whisper API
+- **AI — Transcription:** Amazon Transcribe (streaming)
 - **AI — Extraction:** AWS Bedrock Nova Lite (`amazon.nova-lite-v1:0`)
 - **AI — Coaching insights:** AWS Bedrock Nova Pro (`amazon.nova-pro-v1:0`)
 - **CV Processing:** Modal (serverless) — MediaPipe pose + YOLO + ByteTrack ball flight
@@ -146,7 +146,6 @@ JWT_REFRESH_SECRET=                # 32+ byte random string, different from abov
 BLOB_READ_WRITE_TOKEN=
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=noreply@tracitai.com
-OPENAI_API_KEY=
 AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
 AWS_REGION=us-west-2

@@ -11,3 +11,10 @@
 - **Confidence** is `exp(mean avg_logprob)` of Whisper's segments, clamped to 0..1.
 - **Limits:** ffmpeg reads the whole file for the audio track (MP4 audio is interleaved), so a 4 GB clip is a long run; the 25 MB Whisper cap fails clips with more than about 50 minutes of audio with a clear error.
 - **Tested:** ffmpeg extraction against a generated MP4 served over local HTTP, and the Whisper response mapping. The Whisper call itself has not run (no API key here).
+
+## Change: Amazon Transcribe replaces Whisper
+- Transcription uses Amazon Transcribe **streaming** (`@aws-sdk/client-transcribe-streaming`), not OpenAI Whisper. Streaming takes audio directly, so no S3 bucket is needed (v1 has no S3 code).
+- `extractAudio` now outputs 16 kHz mono 16-bit PCM; audio is sent in 100 ms chunks paced in real time. Clips over 240 s are rejected (function limit 300 s).
+- Word timestamps and per-word confidence come from Transcribe; `clips.transcript_confidence` is the mean word confidence.
+- `OPENAI_API_KEY` removed. IAM needs `transcribe:StartStreamTranscription` on the existing AWS key.
+- Unverified against the live service: real-time pacing, accuracy on golf vocabulary (no custom vocabulary yet).

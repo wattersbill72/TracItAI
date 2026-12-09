@@ -39,7 +39,7 @@ async function stageGpmf(c: ClipRow): Promise<ClipRow> {
   }
 }
 
-/** Stage B: audio -> Whisper. Silence is a valid result. */
+/** Stage B: audio -> Amazon Transcribe. Silence is a valid result. */
 async function stageTranscribe(c: ClipRow): Promise<ClipRow> {
   await patch(c.id, c.userId, { transcriptStatus: 'processing' })
   const t = await transcribe(await extractAudio(c.blobUrl))

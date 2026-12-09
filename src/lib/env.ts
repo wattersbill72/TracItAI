@@ -7,7 +7,6 @@ const envSchema = z.object({
   BLOB_READ_WRITE_TOKEN: z.string().min(1),
   RESEND_API_KEY: z.string().min(1),
   RESEND_FROM_EMAIL: z.string().email().default('noreply@tracitai.com'),
-  OPENAI_API_KEY: z.string().min(1),
   AWS_ACCESS_KEY_ID: z.string().min(1),
   AWS_SECRET_ACCESS_KEY: z.string().min(1),
   AWS_REGION: z.string().default('us-west-2'),
