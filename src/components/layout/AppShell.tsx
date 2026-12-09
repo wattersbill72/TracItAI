@@ -49,7 +49,11 @@ export default function AppShell() {
             </nav>
           </div>
           <div className="flex items-center gap-3">
-            {user && <span className="hidden text-sm md:inline">{user.name}</span>}
+            {user && (
+              <NavLink to="/settings" className={(o) => cn(linkClass(o), 'hidden md:block')}>
+                {user.name}
+              </NavLink>
+            )}
             <Button variant="ghost" size="sm" onClick={onLogout} className="hidden md:inline-flex">
               Log out
             </Button>
@@ -71,7 +75,11 @@ export default function AppShell() {
                 {n.label}
               </NavLink>
             ))}
-            {user && <span className="px-3 pt-2 text-sm text-brand-slate-500">{user.name}</span>}
+            {user && (
+              <NavLink to="/settings" className={linkClass} onClick={() => setMenuOpen(false)}>
+                Settings ({user.name})
+              </NavLink>
+            )}
             <Button variant="ghost" size="sm" onClick={onLogout} className="justify-start">
               Log out
             </Button>

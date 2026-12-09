@@ -7,6 +7,7 @@ import ForgotPasswordPage from '@/app/auth/ForgotPasswordPage'
 import ResetPasswordPage from '@/app/auth/ResetPasswordPage'
 import DashboardPage from '@/app/dashboard/DashboardPage'
 import AdminPage from '@/app/admin/AdminPage'
+import SettingsPage from '@/app/settings/SettingsPage'
 import ComponentsPage from '@/app/dev/ComponentsPage'
 import AppShell from '@/components/layout/AppShell'
 import AdminShell from '@/components/layout/AdminShell'
@@ -30,6 +31,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppShell />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route element={<AdminRoute />}>
               <Route element={<AdminShell />}>
                 <Route path="/admin" element={<AdminPage />} />
