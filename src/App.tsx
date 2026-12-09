@@ -10,6 +10,7 @@ import AdminPage from '@/app/admin/AdminPage'
 import AdminUsersPage from '@/app/admin/AdminUsersPage'
 import AdminWaitlistPage from '@/app/admin/AdminWaitlistPage'
 import AdminInvitesPage from '@/app/admin/AdminInvitesPage'
+import AdminTelemetryPage from '@/app/admin/AdminTelemetryPage'
 import SettingsPage from '@/app/settings/SettingsPage'
 import ComingSoon from '@/components/ComingSoon'
 import ComponentsPage from '@/app/dev/ComponentsPage'
@@ -42,6 +43,7 @@ export default function App() {
               <Route element={<AdminShell />}>
                 <Route path="/admin" element={<AdminPage />} />
                 <Route path="/admin/users" element={<AdminUsersPage />} />
+                <Route path="/admin/telemetry" element={<AdminTelemetryPage />} />
                 <Route path="/admin/waitlist" element={<AdminWaitlistPage />} />
                 <Route path="/admin/invites" element={<AdminInvitesPage />} />
               </Route>

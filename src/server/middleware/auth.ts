@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import jwt from 'jsonwebtoken'
 import { env } from '../../lib/env'
 import { AuthError } from './authError'
+import { recordEvent } from '../services/telemetryService'
 import { createRefreshToken, newRawRefreshToken } from '../services/tokenService'
 
 export const ACCESS_TOKEN_TTL = '15m'
@@ -76,6 +77,11 @@ export function withAuth(handler: AuthedHandler): VercelHandler {
       await handler(authed, res)
     } catch (e) {
       if (e instanceof AuthError) return sendAuthError(res, e)
+      await recordEvent({
+        eventType: 'api.error',
+        userId: (req as Partial<AuthedRequest>).user?.id ?? null,
+        properties: { path: (req.url ?? '').split('?')[0], code: 'INTERNAL_ERROR' },
+      })
       if (!res.headersSent) res.status(500).json({ error: 'Internal error', code: 'INTERNAL_ERROR' })
     }
   }

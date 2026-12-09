@@ -1,3 +1,5 @@
+import { Navigate } from 'react-router-dom'
+
 export default function AdminPage() {
-  return <div>Admin</div>
+  return <Navigate to="/admin/telemetry" replace />
 }
