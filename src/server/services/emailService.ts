@@ -50,3 +50,29 @@ export function sendWaitlistConfirmation(to: string, name: string) {
     ],
   })
 }
+
+export function sendInviteEmail(to: string, name: string | null, url: string) {
+  return sendEmail({
+    to,
+    subject: 'Your TracItAI invite is here 🏌️',
+    paragraphs: [
+      name ? `Hi ${name},` : 'Hi there,',
+      "You've been invited to TracItAI, your personal golf analytics platform.",
+      'Click below to create your account. This link expires in 48 hours.',
+    ],
+    button: { label: 'Create my account →', url },
+  })
+}
+
+export function sendPasswordResetEmail(to: string, name: string, url: string) {
+  return sendEmail({
+    to,
+    subject: 'Reset your TracItAI password',
+    paragraphs: [
+      `Hi ${name},`,
+      'Click below to reset your password. This link expires in 1 hour.',
+      "If you didn't request this, you can ignore this email.",
+    ],
+    button: { label: 'Reset my password →', url },
+  })
+}

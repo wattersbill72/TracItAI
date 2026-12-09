@@ -5,6 +5,7 @@ import { loginSchema } from '../../src/lib/schemas/auth'
 import { db } from '../../src/server/db'
 import { users } from '../../src/server/db/schema'
 import { generateTokens, setRefreshCookie } from '../../src/server/middleware/auth'
+import { toPublicUser } from '../../src/server/services/userDto'
 import { clientIp, isRateLimited, rateLimitKey, recordFailure } from '../../src/server/services/rateLimit'
 
 // Valid bcrypt hash of a random value; compared against when the email is unknown to equalize timing.
@@ -38,7 +39,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     setRefreshCookie(res, refreshToken)
     return res
       .status(200)
-      .json({ accessToken, user: { id: user.id, name: user.name, role: user.role } })
+      .json({ accessToken, user: toPublicUser(user) })
   } catch {
     return res.status(500).json({ error: 'Internal error', code: 'INTERNAL_ERROR' })
   }

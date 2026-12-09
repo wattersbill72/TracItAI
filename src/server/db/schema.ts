@@ -108,6 +108,7 @@ export const refreshTokens = pgTable(
 export const invites = pgTable('invites', {
   id: uuid('id').primaryKey().defaultRandom(),
   email: text('email').notNull(),
+  name: text('name'),
   tokenHash: text('token_hash').notNull(),
   createdBy: uuid('created_by')
     .notNull()

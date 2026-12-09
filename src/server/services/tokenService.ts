@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '../db'
@@ -8,6 +8,15 @@ import { AuthError } from '../middleware/authError'
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const BCRYPT_COST = 10
 const REUSE_GRACE_MS = 10_000
+
+/** Random URL-safe token (invites, password resets). Store only its sha256Hex. */
+export function generateOpaqueToken(): string {
+  return randomBytes(32).toString('base64url')
+}
+
+export function sha256Hex(value: string): string {
+  return createHash('sha256').update(value).digest('hex')
+}
 
 /** Raw refresh token: `<rowId>.<secret>`. */
 export function newRawRefreshToken(): string {

@@ -5,11 +5,21 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 })
 
+export const passwordSchema = z
+  .string()
+  .min(8, 'At least 8 characters')
+  .regex(/[A-Z]/, 'At least 1 uppercase letter')
+  .regex(/[0-9]/, 'At least 1 number')
+
 export const registerSchema = z.object({
-  name: z.string().min(1),
-  email: z.string().email(),
-  password: z.string().min(8),
   token: z.string().min(1),
+  name: z.string().trim().min(1).max(100),
+  password: passwordSchema,
+})
+
+export const inviteCreateSchema = z.object({
+  email: z.string().trim().email(),
+  name: z.string().trim().min(1).max(100).optional(),
 })
 
 export const waitlistSchema = z.object({
@@ -24,7 +34,7 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   token: z.string().min(1),
-  password: z.string().min(8),
+  password: passwordSchema,
 })
 
 export type LoginInput = z.infer<typeof loginSchema>

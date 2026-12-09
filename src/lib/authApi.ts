@@ -38,3 +38,16 @@ export function refresh() {
 
 export const joinWaitlist = (v: { email: string; name: string; message?: string }) =>
   post<{ success: true; message: string }>('/api/auth/waitlist', v)
+
+async function get<T>(url: string): Promise<T> {
+  const res = await fetch(url, { credentials: 'same-origin' })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new ApiError(data.error ?? 'Request failed', res.status, data.code ?? 'UNKNOWN')
+  return data as T
+}
+
+export const validateInvite = (token: string) =>
+  get<{ valid: true; email: string; name?: string }>(`/api/auth/invite/validate/${encodeURIComponent(token)}`)
+
+export const registerAccount = (v: { token: string; name: string; password: string }) =>
+  post<{ accessToken: string; user: AuthUser }>('/api/auth/register', v)
