@@ -1,3 +1,4 @@
+import './scripts/load-env'
 import { defineConfig } from 'drizzle-kit'
 import { env } from './src/lib/env'
 
