@@ -11,8 +11,11 @@ import ComponentsPage from '@/app/dev/ComponentsPage'
 import AppShell from '@/components/layout/AppShell'
 import AdminShell from '@/components/layout/AdminShell'
 import PublicShell from '@/components/layout/PublicShell'
+import { AdminRoute, ProtectedRoute } from '@/components/auth/RouteGuards'
+import { useAuthBootstrap } from '@/hooks/useAuthBootstrap'
 
 export default function App() {
+  useAuthBootstrap()
   return (
     <BrowserRouter>
       <Routes>
@@ -24,10 +27,14 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
         </Route>
-        <Route element={<AppShell />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route element={<AdminShell />}>
-            <Route path="/admin" element={<AdminPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppShell />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route element={<AdminRoute />}>
+              <Route element={<AdminShell />}>
+                <Route path="/admin" element={<AdminPage />} />
+              </Route>
+            </Route>
           </Route>
         </Route>
         <Route path="/dev/components" element={<ComponentsPage />} />

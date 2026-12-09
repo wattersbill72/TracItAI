@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui'
+import { useAuth } from '@/hooks/useAuth'
 
 // Placeholder nav; routes are added by later issues.
 const NAV = [
@@ -12,12 +13,6 @@ const NAV = [
   { to: '/practice', label: 'Practice' },
   { to: '/trends', label: 'Trends' },
 ]
-
-export interface AppShellProps {
-  /** Wired to auth state in #010/#016. */
-  user?: { name: string } | null
-  onLogout?: () => void
-}
 
 export function Logo({ className }: { className?: string }) {
   return (
@@ -35,7 +30,9 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
       : 'text-brand-slate-700 hover:bg-brand-slate-100 dark:text-brand-slate-100 dark:hover:bg-brand-slate-700',
   )
 
-export default function AppShell({ user, onLogout }: AppShellProps) {
+export default function AppShell() {
+  const { user, logout } = useAuth()
+  const onLogout = () => void logout()
   const [menuOpen, setMenuOpen] = useState(false)
   return (
     <div className="min-h-screen">
@@ -53,11 +50,9 @@ export default function AppShell({ user, onLogout }: AppShellProps) {
           </div>
           <div className="flex items-center gap-3">
             {user && <span className="hidden text-sm md:inline">{user.name}</span>}
-            {onLogout && (
-              <Button variant="ghost" size="sm" onClick={onLogout} className="hidden md:inline-flex">
-                Log out
-              </Button>
-            )}
+            <Button variant="ghost" size="sm" onClick={onLogout} className="hidden md:inline-flex">
+              Log out
+            </Button>
             <button
               type="button"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -77,11 +72,9 @@ export default function AppShell({ user, onLogout }: AppShellProps) {
               </NavLink>
             ))}
             {user && <span className="px-3 pt-2 text-sm text-brand-slate-500">{user.name}</span>}
-            {onLogout && (
-              <Button variant="ghost" size="sm" onClick={onLogout} className="justify-start">
-                Log out
-              </Button>
-            )}
+            <Button variant="ghost" size="sm" onClick={onLogout} className="justify-start">
+              Log out
+            </Button>
           </nav>
         )}
       </header>
