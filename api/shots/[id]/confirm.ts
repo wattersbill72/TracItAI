@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { LIES, SHOT_RESULTS } from '../../../src/lib/schemas/shot'
 import { CLUBS } from '../../../src/lib/clubs'
 import { db } from '../../../src/server/db'
-import { shots } from '../../../src/server/db/schema'
+import { shotTags, shots } from '../../../src/server/db/schema'
+import { categoryOf, normalizeTagKey } from '../../../src/lib/tags'
 import { withAuth } from '../../../src/server/middleware/auth'
 import { UUID_RE } from '../../../src/server/services/courseService'
 import { loadOwnedSession, loadRoundHoles, notDraft, param, recomputeHole, shotDto } from '../../../src/server/services/shotService'
@@ -68,6 +69,15 @@ export default withAuth(async (req, res) => {
       userConfirmed: true,
     })
     .where(and(eq(shots.id, id), eq(shots.userId, userId)))
+  // Spoken conditions become tags; spoken swing thoughts become the note if there is none yet.
+  const conditions = Array.isArray(draft.conditions) ? (draft.conditions as unknown[]).filter((c): c is string => typeof c === 'string') : []
+  const keys = [...new Set(conditions.map(normalizeTagKey).filter(Boolean))]
+  if (keys.length) {
+    await db.insert(shotTags).values(
+      keys.map((k) => ({ shotId: id, tagCategory: categoryOf(k) ?? 'situation', tagKey: k, tagValue: k.replace(/_/g, ' '), source: 'auto_nova' as const, confidence: draft.confidence, userConfirmed: true })),
+    )
+  }
+  if (draft.swingThoughts && !draft.notes) await db.update(shots).set({ notes: draft.swingThoughts.slice(0, 280) }).where(and(eq(shots.id, id), eq(shots.userId, userId)))
   await recomputeHole(userId, session, hole)
   const [saved] = await db.select().from(shots).where(and(eq(shots.id, id), eq(shots.userId, userId))).limit(1)
   return res.status(200).json({ shot: shotDto(saved) })

@@ -119,6 +119,7 @@ export async function saveHoleShots(
   const list = [...merged.values()].sort((a, b) => a.shotNumber - b.shotNumber)
   const sg = computeHoleShotSG(list, hole, isHoleComplete(await holeScore(userId, session.id, hole.number), list))
 
+  const overridden = new Set(existing.filter((e) => e.sgSource !== 'calculated').map((e) => e.id))
   const stored = (x: (typeof list)[number], i: number) => ({
     club: x.club,
     distanceYards: x.distanceYards === null ? null : x.distanceYards.toFixed(1),
@@ -127,7 +128,7 @@ export async function saveHoleShots(
     pinDistanceFeet: x.pinDistanceFeet === null ? null : x.pinDistanceFeet.toFixed(1),
     entryMethod: x.entryMethod as 'form' | 'voice',
     userConfirmed: true, // anything saved through here is an explicit user save, never a draft
-    ...sgColumns(sg[i]),
+    ...(overridden.has(x.id) ? {} : sgColumns(sg[i])),
   })
   const writes = list.map((x, i) =>
     byNumber.has(x.shotNumber)
@@ -157,8 +158,8 @@ export async function recomputeHole(userId: string, session: SessionRow, hole: H
   if (rows.length === 0) return
   const list = rows.map((s) => toInput({ holeNumber: hole.number, shotNumber: s.shotNumber ?? 0, lie: s.lie, distanceYards: num(s.distanceYards), shotResult: s.shotResult, pinDistanceFeet: num(s.pinDistanceFeet) }))
   const sg = computeHoleShotSG(list, hole, isHoleComplete(await holeScore(userId, session.id, hole.number), rows))
-  const updates = rows.map((s, i) => db.update(shots).set(sgColumns(sg[i])).where(and(eq(shots.id, s.id), eq(shots.userId, userId))))
-  await db.batch(updates as [(typeof updates)[number], ...(typeof updates)[number][]])
+  const updates = rows.filter((s) => s.sgSource === 'calculated').map((s) => ({ s, i: rows.indexOf(s) })).map(({ s, i }) => db.update(shots).set(sgColumns(sg[i])).where(and(eq(shots.id, s.id), eq(shots.userId, userId))))
+  if (updates.length) await db.batch(updates as [(typeof updates)[number], ...(typeof updates)[number][]])
 }
 
 export async function loadOverrides(userId: string, sessionId: string) {

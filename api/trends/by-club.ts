@@ -1,0 +1,8 @@
+import { withAuth } from '../../src/server/middleware/auth'
+import { parseRange } from '../../src/server/services/trendsMath'
+import { byClub } from '../../src/server/services/trendsService'
+
+export default withAuth(async (req, res) => {
+  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed', code: 'METHOD_NOT_ALLOWED' })
+  return res.status(200).json({ clubs: await byClub(req.user.id, parseRange(req.query.range, '90')) })
+})
