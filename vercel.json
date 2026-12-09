@@ -18,5 +18,11 @@
     "api/clips/[id]/extract-voice-data.ts": {
       "maxDuration": 300
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/insights",
+      "schedule": "17 9 * * *"
+    }
+  ]
 }

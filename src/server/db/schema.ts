@@ -562,3 +562,26 @@ export const clarificationQueueRelations = relations(clarificationQueue, ({ one 
   user: one(users, { fields: [clarificationQueue.userId], references: [users.id] }),
   clip: one(clips, { fields: [clarificationQueue.clipId], references: [clips.id] }),
 }))
+
+export const patternInsights = pgTable(
+  'pattern_insights',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    /** Stable identity of the pattern (type plus subject), so a dismissed card is not regenerated for 30 days. */
+    patternKey: text('pattern_key').notNull(),
+    insightType: text('insight_type').notNull(),
+    title: text('title').notNull(),
+    description: text('description').notNull(),
+    severity: text('severity').notNull(),
+    metricValue: numeric('metric_value', { precision: 6, scale: 3 }),
+    metricLabel: text('metric_label'),
+    generatedAt: timestamp('generated_at', { withTimezone: true }).notNull().defaultNow(),
+    dismissedAt: timestamp('dismissed_at', { withTimezone: true }),
+  },
+  (table) => ({
+    userIdx: index('idx_pattern_insights_user_id').on(table.userId),
+  }),
+)

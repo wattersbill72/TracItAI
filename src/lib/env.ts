@@ -18,6 +18,8 @@ const envSchema = z.object({
   MODAL_CALLBACK_SECRET: z.string().min(1),
   /** HTTPS URL of the deployed Modal `dispatch` web endpoint. Unset = CV is not configured (dispatch returns 503). */
   MODAL_DISPATCH_URL: z.string().url().optional(),
+  /** Shared secret Vercel Cron sends as a bearer token. Unset = cron endpoints return 503. */
+  CRON_SECRET: z.string().min(16).optional(),
   GOLF_INTELLIGENCE_API_KEY: z.string().min(1),
   GOLF_INTELLIGENCE_BASE_URL: z.string().url().default('https://api.golfintelligence.com'),
   APP_URL: z.string().url(),
