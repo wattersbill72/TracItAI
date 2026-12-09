@@ -387,6 +387,7 @@ export const shots = pgTable(
     entryMethod: shotEntryMethodEnum('entry_method'),
     voiceTranscript: text('voice_transcript'),
     clipId: uuid('clip_id').references(() => clips.id, { onDelete: 'set null' }),
+    notes: text('notes'),
     confidence: numeric('confidence', { precision: 4, scale: 3 }),
     conditions: jsonb('conditions'),
     swingThoughts: text('swing_thoughts'),
@@ -418,6 +419,9 @@ export const shotClips = pgTable('shot_clips', {
   poseLandmarksFo: jsonb('pose_landmarks_fo'),
   arcOverlayBlobUrl: text('arc_overlay_blob_url'),
   cvProcessingStatus: cvProcessingStatusEnum('cv_processing_status').notNull().default('pending'),
+  cvJobId: text('cv_job_id'),
+  cvError: text('cv_error'),
+  cvCompletedAt: timestamp('cv_completed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 

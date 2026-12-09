@@ -16,6 +16,8 @@ const envSchema = z.object({
   MODAL_TOKEN_ID: z.string().min(1),
   MODAL_TOKEN_SECRET: z.string().min(1),
   MODAL_CALLBACK_SECRET: z.string().min(1),
+  /** HTTPS URL of the deployed Modal `dispatch` web endpoint. Unset = CV is not configured (dispatch returns 503). */
+  MODAL_DISPATCH_URL: z.string().url().optional(),
   GOLF_INTELLIGENCE_API_KEY: z.string().min(1),
   GOLF_INTELLIGENCE_BASE_URL: z.string().url().default('https://api.golfintelligence.com'),
   APP_URL: z.string().url(),
