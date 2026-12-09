@@ -29,6 +29,13 @@
       "when": 1796831575109,
       "tag": "0003_session_hole_overrides",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796834550915,
+      "tag": "0004_clip_pipeline",
+      "breakpoints": true
     }
   ]
 }
