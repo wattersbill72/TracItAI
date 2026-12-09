@@ -7,6 +7,7 @@ import { AuthError } from '../middleware/authError'
 
 export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const BCRYPT_COST = 10
+const REUSE_GRACE_MS = 10_000
 
 /** Raw refresh token: `<rowId>.<secret>`. */
 export function newRawRefreshToken(): string {
@@ -28,6 +29,22 @@ export async function createRefreshToken(userId: string, rawToken: string): Prom
     tokenHash: await bcrypt.hash(parsed.secret, BCRYPT_COST),
     expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
   })
+}
+
+/** Revokes one token if the raw value is valid. Silent no-op otherwise. */
+export async function revokeRefreshToken(rawToken: string): Promise<void> {
+  const parsed = parseRaw(rawToken)
+  if (!parsed) return
+  const [row] = await db
+    .select({ tokenHash: refreshTokens.tokenHash })
+    .from(refreshTokens)
+    .where(eq(refreshTokens.id, parsed.id))
+    .limit(1)
+  if (!row || !(await bcrypt.compare(parsed.secret, row.tokenHash))) return
+  await db
+    .update(refreshTokens)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(refreshTokens.id, parsed.id), isNull(refreshTokens.revokedAt)))
 }
 
 export async function revokeAllUserTokens(userId: string): Promise<void> {
@@ -62,8 +79,9 @@ export async function validateAndRotateRefreshToken(
   if (!row || !(await bcrypt.compare(parsed.secret, row.tokenHash))) throw invalid
 
   if (row.revokedAt) {
-    // Rotated token presented again: treat as theft, end all sessions.
-    await revokeAllUserTokens(row.userId)
+    // Rotated token presented again: treat as theft, end all sessions. The grace window
+    // lets concurrent refreshes (two tabs, StrictMode) fail without logging the user out.
+    if (Date.now() - row.revokedAt.getTime() > REUSE_GRACE_MS) await revokeAllUserTokens(row.userId)
     throw invalid
   }
   if (row.expiresAt.getTime() <= Date.now()) throw new AuthError('REFRESH_TOKEN_EXPIRED')
