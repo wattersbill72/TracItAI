@@ -26,3 +26,31 @@ export function normalizeTagKey(raw: string): string {
 export function categoryOf(key: string): ManualTagCategory | null {
   return TAG_TAXONOMY.find((g) => g.tags.includes(key))?.category ?? null
 }
+
+/** Which camera an auto-detected measurement comes from (mirrors modal_app/swing_math.py). */
+const DTL_KEYS = ['spine_angle_address', 'early_extension', 'early_release']
+const FACE_ON_KEYS = ['shoulder_turn_top', 'hip_turn_top', 'separation_top', 'head_drift', 'lateral_sway', 'stance_width']
+export function autoSource(source: string, category: string, key: string): { label: string; tone: 'teal' | 'purple' | 'blue' | 'amber' | 'gray' } {
+  if (source === 'auto_nova' || source === 'auto_whisper') return { label: 'Voice', tone: 'amber' }
+  if (category === 'ball_flight') return { label: 'Ball flight', tone: 'blue' }
+  if (DTL_KEYS.includes(key)) return { label: 'DTL', tone: 'teal' }
+  if (FACE_ON_KEYS.includes(key)) return { label: 'Face-on', tone: 'purple' }
+  return { label: 'Auto', tone: 'gray' }
+}
+
+const RECENT = 'tracitai.recentTags'
+export function recentTags(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT) ?? '[]')
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 30) : []
+  } catch {
+    return []
+  }
+}
+export function rememberTag(key: string) {
+  try {
+    localStorage.setItem(RECENT, JSON.stringify([key, ...recentTags().filter((k) => k !== key)].slice(0, 30)))
+  } catch {
+    // recents are a convenience only
+  }
+}

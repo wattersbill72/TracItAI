@@ -2,11 +2,12 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { BarChart3, CalendarX, Plus, Upload } from 'lucide-react'
-import { Badge, Card, EmptyState, Table } from '@/components/ui'
+import { Alert, Badge, Card, EmptyState, Table } from '@/components/ui'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
 
 interface DashboardData {
+  pendingClipReviews?: number
   recentSessions: { id: string; date: string; type: 'round' | 'range' | 'short_game'; course: string | null; score: number | null }[]
   stats: { firPct: number | null; girPct: number | null; avgScore: number | null; roundsThisMonth: number }
 }
@@ -45,6 +46,12 @@ export default function DashboardPage() {
         <h1 className="text-2xl font-bold">Welcome back, {user?.name}</h1>
         <p className="text-sm text-brand-slate-500">{format(new Date(), 'EEEE, MMMM d')}</p>
       </div>
+
+      {(data?.pendingClipReviews ?? 0) > 0 && (
+        <Alert variant="warning">
+          {data?.pendingClipReviews} video clip{data?.pendingClipReviews === 1 ? '' : 's'} need a quick check. <Link to="/import" className="underline">Review them</Link>
+        </Alert>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         {ACTIONS.map(({ to, label, icon: Icon }) => (

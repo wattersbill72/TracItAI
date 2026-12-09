@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { Alert, Badge, Button, Card, EmptyState, Input, Spinner } from '@/components/ui'
 import { ApiError } from '@/lib/api'
+import { getImportStatus } from '@/lib/clipApi'
 import { getRound, updateRound, type RoundDetail, type RoundHole } from '@/lib/roundApi'
 import { computeStats, entryStatus, fmtSG, fmtToPar, scoreTone, type ScoreTone } from '@/lib/roundStats'
 import VoiceReviewPanel from '@/components/rounds/VoiceReviewPanel'
@@ -102,6 +103,8 @@ export default function RoundPage() {
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const round = useQuery({ queryKey: ['round', id], queryFn: () => getRound(id), retry: false })
+  const imports = useQuery({ queryKey: ['import-status', id], queryFn: () => getImportStatus(id), enabled: !!round.data })
+  const toReview = imports.data?.needsReview ?? 0
 
   if (round.isPending) return <Spinner />
   if (round.isError || !round.data)
@@ -152,6 +155,7 @@ export default function RoundPage() {
       <div className="flex flex-wrap gap-2">
         <Link to={`/rounds/${id}/enter`}><Button>{st.holesEntered ? 'Continue entering data' : 'Enter data'}</Button></Link>
         <Link to={`/import?round=${id}`}><Button variant="secondary">Import clips</Button></Link>
+        {toReview > 0 && <Link to={`/import?round=${id}&tab=review`}><Button variant="secondary">Review {toReview} clip{toReview === 1 ? '' : 's'}</Button></Link>}
       </div>
 
       <Card className="divide-y divide-brand-slate-100 p-0 dark:divide-brand-slate-700">
@@ -160,7 +164,7 @@ export default function RoundPage() {
           const shotCount = data.shots.filter((x) => x.holeNumber === h.number).length
           const status = entryStatus(sum, shotCount)
           return (
-            <Link key={h.number} to={`/rounds/${id}/enter?hole=${h.number}`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-brand-slate-50 dark:hover:bg-brand-slate-800">
+            <Link key={h.number} to={`/rounds/${id}/holes/${h.number}`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-brand-slate-50 dark:hover:bg-brand-slate-800">
               <span>H{h.number} · Par {h.par}{h.yards ? ` · ${h.yards} yds` : ''}{sum?.score != null ? ` · Score ${sum.score}` : ''}</span>
               <span className="flex items-center gap-2">
                 {shotCount > 0 && <span className="text-xs text-brand-slate-500">{shotCount} shot{shotCount === 1 ? '' : 's'}</span>}

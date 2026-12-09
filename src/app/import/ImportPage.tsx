@@ -103,7 +103,7 @@ function UploadTab({ sessionId, items, onFiles, onRetry }: { sessionId: string; 
   )
 }
 
-function ReviewCard({ entry, holes, onDone }: { entry: ReviewEntry; holes: number; onDone: () => void }) {
+function ReviewCard({ entry, holes, onDone, active }: { entry: ReviewEntry; holes: number; onDone: () => void; active: boolean }) {
   const [angle, setAngle] = useState<'dtl' | 'face_on' | null>(entry.suggestedAngle === 'dtl' || entry.suggestedAngle === 'face_on' ? entry.suggestedAngle : null)
   const [hole, setHole] = useState<number | null>(entry.suggestedHole)
   const [learn, setLearn] = useState(true)
@@ -120,7 +120,30 @@ function ReviewCard({ entry, holes, onDone }: { entry: ReviewEntry; holes: numbe
       setBusy(false)
     }
   }
-  const pick = (active: boolean) => cn('h-9 rounded-md border px-3 text-sm', active ? 'border-brand-green-500 bg-brand-green-500 text-white' : 'border-brand-slate-200 hover:bg-brand-slate-100 dark:border-brand-slate-600 dark:hover:bg-brand-slate-700')
+  // Desktop keys on the first card: arrows pick the angle, digits pick the hole (type 1 then 2 for 12), Enter confirms.
+  const typed = useRef('')
+  useEffect(() => {
+    if (!active) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return
+      if (e.key === 'ArrowLeft') setAngle('dtl')
+      else if (e.key === 'ArrowRight') setAngle('face_on')
+      else if (e.key === 'Enter' && angle && !busy) void submit(angle)
+      else if (/^\d$/.test(e.key)) {
+        typed.current = (typed.current + e.key).slice(-2)
+        const n = Number(typed.current)
+        if (n >= 1 && n <= holes) setHole(n)
+        clearTimeout(timer)
+        timer = setTimeout(() => { typed.current = '' }, 700)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('keydown', onKey); clearTimeout(timer) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, angle, busy, hole, learn, holes])
+  const pick = (selected: boolean) => cn('h-9 rounded-md border px-3 text-sm', selected ? 'border-brand-green-500 bg-brand-green-500 text-white' : 'border-brand-slate-200 hover:bg-brand-slate-100 dark:border-brand-slate-600 dark:hover:bg-brand-slate-700')
   return (
     <Card className="space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -157,7 +180,7 @@ export default function ImportPage() {
   const qc = useQueryClient()
   const rounds = useQuery({ queryKey: ['rounds'], queryFn: listRounds })
   const sessionId = params.get('round') ?? rounds.data?.rounds[0]?.id ?? ''
-  const [tab, setTab] = useState('upload')
+  const [tab, setTab] = useState(params.get('tab') === 'review' ? 'review' : 'upload')
   const [items, setItems] = useState<LocalItem[]>([])
   const [skipped, setSkipped] = useState<string[]>([])
   const queue = useRef<{ key: string; file: File }[]>([])
@@ -228,7 +251,8 @@ export default function ImportPage() {
   }
 
   const s = status.data
-  const review = (s?.review ?? []).filter((r) => !skipped.includes(r.id))
+  // Skipped cards sink to the bottom of the queue instead of disappearing.
+  const review = [...(s?.review ?? [])].sort((a, b) => Number(skipped.includes(a.id)) - Number(skipped.includes(b.id)))
   const matched = (s?.clips ?? []).filter((c) => c.processingStatus === 'complete' && !c.needsReview && c.cameraAngle && c.cameraAngle !== 'unknown')
   const holes = round.data?.holes.length ?? 18
 
@@ -274,8 +298,8 @@ export default function ImportPage() {
               }}>Reject all</Button>
             </div>
           )}
-          {review.map((r) => (
-            <ReviewCard key={r.id} entry={r} holes={holes} onDone={() => { setSkipped((cur) => [...cur, r.id]); void refresh() }} />
+          {review.map((r, i) => (
+            <ReviewCard key={r.id} entry={r} holes={holes} active={i === 0} onDone={() => { setSkipped((cur) => [...cur, r.id]); void refresh() }} />
           ))}
         </div>
       )}

@@ -89,3 +89,16 @@ export interface RoundEdit {
   windDescription: string | null
 }
 export const updateRound = (id: string, body: RoundEdit) => api.put<RoundDetail>(`/api/sessions/${id}`, body)
+
+export interface HoleView {
+  number: number
+  par: number
+  yards: number | null
+  summary: { score: number | null; fairwayHit: boolean | null; fairwayMissDirection: string | null; gir: boolean | null; putts: number | null; penaltyStrokes: number } | null
+  shots: (ShotDto & { tagCount: number; hasUnconfirmedTags: boolean; hasClip: boolean })[]
+  clips: { id: string; filename: string; cameraAngle: string | null; durationSeconds: number | null }[]
+  sgSummary: { total: number; offTee: number; approach: number; aroundGreen: number; putting: number }
+  prevHole: number | null
+  nextHole: number | null
+}
+export const getHole = (sessionId: string, n: number) => api.get<{ hole: HoleView }>(`/api/sessions/${sessionId}/holes/${n}`)

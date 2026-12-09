@@ -1,6 +1,6 @@
-import { and, desc, eq, gte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, isNull, sql } from 'drizzle-orm'
 import { db } from '../../src/server/db'
-import { courses, holeSummaries, sessions } from '../../src/server/db/schema'
+import { clarificationQueue, courses, holeSummaries, sessions } from '../../src/server/db/schema'
 import { withAuth } from '../../src/server/middleware/auth'
 
 export default withAuth(async (req, res) => {
@@ -48,9 +48,12 @@ export default withAuth(async (req, res) => {
     .from(sessions)
     .where(and(eq(sessions.userId, userId), eq(sessions.type, 'round'), gte(sessions.sessionDate, monthStart.toISOString().slice(0, 10))))
 
+  const [pending] = await db.select({ n: sql<number>`count(*)::int` }).from(clarificationQueue).where(and(eq(clarificationQueue.userId, userId), isNull(clarificationQueue.resolvedAt)))
+
   const pct = (hit: number, played: number) => (played > 0 ? Math.round((hit / played) * 100) : null)
   return res.status(200).json({
     recentSessions: recent,
+    pendingClipReviews: pending?.n ?? 0,
     stats: {
       firPct: pct(hole?.fairwaysHit ?? 0, hole?.fairwaysPlayed ?? 0),
       girPct: pct(hole?.girHit ?? 0, hole?.girPlayed ?? 0),

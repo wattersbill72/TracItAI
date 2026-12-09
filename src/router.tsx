@@ -17,6 +17,8 @@ import NewRoundPage from '@/app/rounds/NewRoundPage'
 import EnterShotsPage from '@/app/rounds/EnterShotsPage'
 import RoundPage from '@/app/rounds/RoundPage'
 import ImportPage from '@/app/import/ImportPage'
+import HolePage from '@/app/rounds/HolePage'
+import ShotPage from '@/app/shots/ShotPage'
 import CourseLibraryPage from '@/app/courses/CourseLibraryPage'
 import CourseDetailPage from '@/app/courses/CourseDetailPage'
 import CourseSetupPage from '@/app/courses/CourseSetupPage'
@@ -31,8 +33,6 @@ import { AdminRoute, ProtectedRoute } from '@/components/auth/RouteGuards'
 // Routes owned by later issues render a placeholder until built.
 const PLACEHOLDERS: [string, string][] = [
   ['/rounds', 'My Rounds'],
-  ['/rounds/:id/holes/:n', 'Hole'],
-  ['/shots/:id', 'Shot'],
   ['/range', 'Range Sessions'],
   ['/short-game', 'Short Game'],
   ['/trends', 'Trends'],
@@ -62,6 +62,8 @@ export default function AppRoutes() {
             <Route path="/rounds/:id/enter" element={<EnterShotsPage />} />
             <Route path="/rounds/:id" element={<RoundPage />} />
             <Route path="/import" element={<ImportPage />} />
+            <Route path="/rounds/:id/holes/:n" element={<HolePage />} />
+            <Route path="/shots/:id" element={<ShotPage />} />
             <Route path="/courses" element={<CourseLibraryPage />} />
             <Route path="/courses/new" element={<CourseSetupPage />} />
             <Route path="/courses/:id" element={<CourseDetailPage />} />
