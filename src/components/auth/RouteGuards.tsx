@@ -14,7 +14,10 @@ export function ProtectedRoute() {
   const { isAuthenticated, isLoading } = useAuth()
   const location = useLocation()
   if (isLoading) return <Loading />
-  if (!isAuthenticated) return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  if (!isAuthenticated) {
+    const target = encodeURIComponent(location.pathname + location.search)
+    return <Navigate to={`/login?redirect=${target}`} replace />
+  }
   return <Outlet />
 }
 
