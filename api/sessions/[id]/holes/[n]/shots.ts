@@ -1,6 +1,7 @@
 import { holeShotsSchema } from '../../../../../src/lib/schemas/shot'
 import { withAuth } from '../../../../../src/server/middleware/auth'
 import { loadOwnedSession, loadRoundHoles, param, saveHoleShots } from '../../../../../src/server/services/shotService'
+import { applyGpsDistances } from '../../../../../src/server/services/gpsDistanceService'
 
 /** Replaces the shot list for one hole: matched by shot number, extras deleted. */
 export default withAuth(async (req, res) => {
@@ -14,5 +15,6 @@ export default withAuth(async (req, res) => {
   const hole = (await loadRoundHoles(session)).find((h) => h.number === n)
   if (!Number.isInteger(n) || !hole) return res.status(404).json({ error: 'Hole not found', code: 'NOT_FOUND' })
   const saved = await saveHoleShots(userId, session, hole, parsed.data.shots, true)
+  await applyGpsDistances(userId, session.id, hole.number)
   return res.status(200).json({ shots: saved })
 })

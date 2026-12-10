@@ -40,6 +40,7 @@ async function detail(userId: string, shotId: string) {
       shotNumber: shot.shotNumber,
       club: shot.club,
       distanceYards: n(shot.distanceYards),
+      distanceSource: shot.distanceSource,
       lie: shot.lie,
       shotResult: shot.shotResult,
       pinDistanceFeet: n(shot.pinDistanceFeet),
@@ -88,7 +89,7 @@ export default withAuth(async (req, res) => {
         ...(d.club !== undefined && { club: d.club }),
         ...(d.lie !== undefined && { lie: d.lie }),
         ...(d.shotResult !== undefined && { shotResult: d.shotResult }),
-        ...(d.distanceYards !== undefined && { distanceYards: d.distanceYards === null ? null : d.distanceYards.toFixed(1) }),
+        ...(d.distanceYards !== undefined && { distanceYards: d.distanceYards === null ? null : d.distanceYards.toFixed(1), ...(d.distanceYards !== n(shot.distanceYards) && { distanceSource: null }) }),
         ...(d.pinDistanceFeet !== undefined && { pinDistanceFeet: d.pinDistanceFeet === null ? null : d.pinDistanceFeet.toFixed(1) }),
       })
       .where(and(eq(shots.id, shot.id), eq(shots.userId, userId)))

@@ -34,6 +34,8 @@ export interface ShotDetail {
   shotNumber: number | null
   club: string | null
   distanceYards: number | null
+  /** 'gps' = computed from clip GPS and the green mark. */
+  distanceSource: string | null
   lie: string | null
   shotResult: string | null
   pinDistanceFeet: number | null

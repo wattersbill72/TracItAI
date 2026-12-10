@@ -365,6 +365,11 @@ export const clips = pgTable(
     transcriptWords: jsonb('transcript_words'),
     gyroOrientation: jsonb('gyro_orientation'),
     holeNumber: integer('hole_number'),
+    // Camera position at the start of the clip, read from GoPro telemetry (issue 059). dop: lower is better.
+    gpsLat: doublePrecision('gps_lat'),
+    gpsLon: doublePrecision('gps_lon'),
+    gpsDop: doublePrecision('gps_dop'),
+    gpsFix: integer('gps_fix'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
@@ -389,6 +394,8 @@ export const shots = pgTable(
     shotNumber: integer('shot_number'),
     club: text('club'),
     distanceYards: numeric('distance_yards', { precision: 6, scale: 1 }),
+    /** 'gps' when distanceYards was computed from clip GPS and the green mark (issue 059); null = entered by the user. */
+    distanceSource: text('distance_source'),
     lie: lieEnum('lie'),
     shotResult: shotResultEnum('shot_result'),
     shotShape: shotShapeEnum('shot_shape'),

@@ -7,6 +7,7 @@ import { shotTags, shots } from '../../../src/server/db/schema'
 import { categoryOf, normalizeTagKey } from '../../../src/lib/tags'
 import { withAuth } from '../../../src/server/middleware/auth'
 import { UUID_RE } from '../../../src/server/services/courseService'
+import { applyGpsDistances } from '../../../src/server/services/gpsDistanceService'
 import { loadOwnedSession, loadRoundHoles, notDraft, param, recomputeHole, shotDto } from '../../../src/server/services/shotService'
 
 const bodySchema = z.object({
@@ -91,6 +92,7 @@ export default withAuth(async (req, res) => {
   }
   if (draft.swingThoughts && !draft.notes) await db.update(shots).set({ notes: draft.swingThoughts.slice(0, 280) }).where(and(eq(shots.id, id), eq(shots.userId, userId)))
   await recomputeHole(userId, session, hole)
+  await applyGpsDistances(userId, session.id, holeNumber)
   const [saved] = await db.select().from(shots).where(and(eq(shots.id, id), eq(shots.userId, userId))).limit(1)
   return res.status(200).json({ shot: shotDto(saved) })
 })

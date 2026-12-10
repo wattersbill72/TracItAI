@@ -44,7 +44,7 @@ test('stats ignore par 3s for fairways and unentered holes', () => {
 
 test('SG sums by category only when shots have SG', () => {
   const shot = (cat: ShotDto['sgCategory'], v: number | null): ShotDto => ({
-    id: String(Math.random()), holeNumber: 1, shotNumber: 1, club: null, distanceYards: null, lie: null, shotResult: null, pinDistanceFeet: null, sgTotal: v, sgCategory: cat, entryMethod: 'form',
+    id: String(Math.random()), holeNumber: 1, shotNumber: 1, club: null, distanceYards: null, distanceSource: null, lie: null, shotResult: null, pinDistanceFeet: null, sgTotal: v, sgCategory: cat, entryMethod: 'form',
   })
   const s = computeStats(holes, [], [shot('off_tee', 0.25), shot('putting', -0.5), shot('approach', null)])
   assert.ok(s.sg)

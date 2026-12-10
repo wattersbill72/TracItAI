@@ -6,6 +6,7 @@ import { shots } from '../../../../src/server/db/schema'
 import { withAuth } from '../../../../src/server/middleware/auth'
 import { loadOwnedClip } from '../../../../src/server/services/clipService'
 import { loadOwnedSession, loadRoundHoles, param, saveHoleShots } from '../../../../src/server/services/shotService'
+import { applyGpsDistances } from '../../../../src/server/services/gpsDistanceService'
 
 const bodySchema = shotInputSchema.omit({ entryMethod: true }).extend({
   clipId: z.string().uuid(),
@@ -28,6 +29,7 @@ export default withAuth(async (req, res) => {
   if (!hole) return res.status(404).json({ error: 'Hole not found', code: 'NOT_FOUND' })
 
   const saved = await saveHoleShots(userId, session, hole, [{ ...shot, entryMethod: 'voice' }], false)
+  await applyGpsDistances(userId, session.id, hole.number)
   const row = saved.find((s) => s.shotNumber === shot.shotNumber)
   if (!row) return res.status(500).json({ error: 'Shot was not saved', code: 'INTERNAL_ERROR' })
   await db

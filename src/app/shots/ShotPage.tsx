@@ -85,7 +85,7 @@ export default function ShotPage() {
     void qc.invalidateQueries({ queryKey: ['round', s.sessionId] })
   }
   const cat = s.sgOffTee !== null ? 'off_tee' : s.sgApproach !== null ? 'approach' : s.sgAroundGreen !== null ? 'around_green' : s.sgPutting !== null ? 'putting' : null
-  const summary = [s.club, s.distanceYards !== null ? `${s.distanceYards} yds` : null].filter(Boolean).join(' · ')
+  const summary = [s.club, s.distanceYards !== null ? `${s.distanceYards} yds${s.distanceSource === 'gps' ? ' (GPS)' : ''}` : null].filter(Boolean).join(' · ')
   const flow = [s.lie ? LIE_LABELS[s.lie] : null, s.shotResult ? RESULT_LABELS[s.shotResult] : null].filter(Boolean).join(' → ')
 
   return (

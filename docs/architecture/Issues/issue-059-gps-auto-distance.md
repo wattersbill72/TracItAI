@@ -15,4 +15,4 @@ Use the GPS point from each clip (`gpmf.ts`) and the green mark to fill start di
 
 - [ ] Distance computed only when clip GPS accuracy is acceptable and the hole's green is marked.
 - [ ] Computed values are labelled as such and never overwrite a value the user entered.
-- [ ] Shot review shows source (entered or GPS) and lets the user override.
+- [ ] Shot list and shot page show "(GPS)"; editing the distance replaces it with the entered value.

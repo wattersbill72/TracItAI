@@ -31,6 +31,10 @@ async function stageGpmf(c: ClipRow): Promise<ClipRow> {
       gpmfDeviceName: r.deviceName,
       captureTimestamp: r.captureTimestamp,
       gyroOrientation: r.gyroRest,
+      gpsLat: r.gpsFirstPoint?.lat ?? null,
+      gpsLon: r.gpsFirstPoint?.lon ?? null,
+      gpsDop: r.gpsDop,
+      gpsFix: r.gpsFix,
       cameraAngle: named.angle,
       angleConfidence: named.confidence.toFixed(3),
     })

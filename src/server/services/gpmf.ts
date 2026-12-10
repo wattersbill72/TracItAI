@@ -15,6 +15,10 @@ export interface GpmfResult {
   gyroRest: number[] | null
   gpsAvailable: boolean
   gpsFirstPoint: { lat: number; lon: number } | null
+  /** GPS dilution of precision (lower is better; under about 4 is usable for yardage). Null when the camera did not report it. */
+  gpsDop: number | null
+  /** GPS fix type: 0 none, 2 = 2D, 3 = 3D. Null when not reported. */
+  gpsFix: number | null
 }
 
 const MAX_MOOV = 64 * 1024 * 1024
@@ -128,6 +132,8 @@ interface Collected {
   gpsu: string | null
   gyro: number[][]
   gps5: number[] | null
+  gpsDop: number | null
+  gpsFix: number | null
 }
 
 function readNumbers(b: Uint8Array, o: number, type: string, count: number): number[] {
@@ -150,6 +156,7 @@ function readNumbers(b: Uint8Array, o: number, type: string, count: number): num
 function walk(b: Uint8Array, start: number, end: number, out: Collected, scal: number[]) {
   let o = start
   let localScal = scal
+  let complexType = '' // GPMF `TYPE` for complex ('?') payloads such as GPS9
   while (o + 8 <= end) {
     const key = tag(b, o)
     const type = String.fromCharCode(b[o + 4])
@@ -160,11 +167,24 @@ function walk(b: Uint8Array, start: number, end: number, out: Collected, scal: n
     if (data + len > end) return
     if (type === '\0') {
       walk(b, data, data + len, out, [])
+    } else if (type === '?') {
+      // GPS9 (HERO11 and later): lat, lon, alt, speed2d, speed3d, days, secs as int32, then DOP and fix as uint16 ('lllllllSS').
+      if (key === 'GPS9' && complexType === 'lllllllSS' && size === 32 && repeat > 0 && !out.gps5) {
+        const dv = new DataView(b.buffer, b.byteOffset + data)
+        const sc = (j: number) => localScal[localScal.length === 1 ? 0 : j] || 1
+        const row = [0, 1, 2, 3, 4, 5, 6].map((j) => dv.getInt32(j * 4) / sc(j))
+        out.gps5 = row
+        out.gpsDop = dv.getUint16(28) / sc(7)
+        out.gpsFix = dv.getUint16(30) / sc(8)
+      }
     } else if (TYPE_SIZE[type]) {
       const elem = TYPE_SIZE[type]
       const perSample = size / elem
       if (key === 'SCAL') localScal = readNumbers(b, data, type, (len / elem) | 0)
       else if (key === 'DVNM' && !out.deviceName) out.deviceName = new TextDecoder().decode(b.subarray(data, data + len)).replace(/\0+$/, '').trim() || null
+      else if (key === 'TYPE') complexType = new TextDecoder().decode(b.subarray(data, data + len)).replace(/\0+$/, '')
+      else if (key === 'GPSP' && out.gpsDop === null && repeat > 0) out.gpsDop = readNumbers(b, data, type, 1)[0] / 100
+      else if (key === 'GPSF' && out.gpsFix === null && repeat > 0) out.gpsFix = readNumbers(b, data, type, 1)[0]
       else if (key === 'GPSU' && !out.gpsu) out.gpsu = new TextDecoder().decode(b.subarray(data, data + 16))
       else if ((key === 'GYRO' || key === 'GPS5') && Number.isInteger(perSample) && perSample > 0) {
         const flat = readNumbers(b, data, type, repeat * perSample)
@@ -187,12 +207,12 @@ export function parseGpsu(s: string): Date | null {
 }
 
 export async function extractGpmf(src: ByteSource): Promise<GpmfResult> {
-  const empty: GpmfResult = { deviceName: null, captureTimestamp: null, gyroRest: null, gpsAvailable: false, gpsFirstPoint: null }
+  const empty: GpmfResult = { deviceName: null, captureTimestamp: null, gyroRest: null, gpsAvailable: false, gpsFirstPoint: null, gpsDop: null, gpsFix: null }
   try {
     const moov = await readMoov(src)
     const table = moov && gpmdSamples(moov)
     if (!table) return empty
-    const out: Collected = { deviceName: null, gpsu: null, gyro: [], gps5: null }
+    const out: Collected = { deviceName: null, gpsu: null, gyro: [], gps5: null, gpsDop: null, gpsFix: null }
     for (let i = 0; i < table.offsets.length; i++) {
       const sample = await src.read(table.offsets[i], table.sizes[i])
       walk(sample, 0, sample.length, out, [])
@@ -205,6 +225,8 @@ export async function extractGpmf(src: ByteSource): Promise<GpmfResult> {
       gyroRest: rest.length ? rest[0].map((_, j) => Math.round((rest.reduce((a, r) => a + r[j], 0) / rest.length) * 1e4) / 1e4) : null,
       gpsAvailable: gps !== null,
       gpsFirstPoint: gps,
+      gpsDop: gps ? out.gpsDop : null,
+      gpsFix: gps ? out.gpsFix : null,
     }
   } catch {
     return empty // corrupt or truncated telemetry never fails the pipeline

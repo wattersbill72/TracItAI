@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { MAX_MARK_ACCURACY_M } from '../../../src/lib/geo'
 import { withAuth } from '../../../src/server/middleware/auth'
+import { applyGpsDistancesForCourse } from '../../../src/server/services/gpsDistanceService'
 import { deleteMark, listMarks, loadCourse, saveMark } from '../../../src/server/services/courseService'
 import { recordEvent } from '../../../src/server/services/telemetryService'
 
@@ -41,6 +42,7 @@ export default withAuth(async (req, res) => {
     if (m.accuracyM > MAX_MARK_ACCURACY_M)
       return res.status(422).json({ error: `GPS accuracy is ±${Math.round(m.accuracyM)} m. Move to open sky and try again.`, code: 'GPS_INACCURATE' })
     await saveMark(userId, id, { hole: m.hole, kind: m.kind, teeName, lat: m.lat, lon: m.lon, accuracyM: m.accuracyM })
+    if (m.kind === 'green') await applyGpsDistancesForCourse(userId, id, m.hole)
     await recordEvent({ eventType: 'course.hole_marked', userId, properties: { hole: m.hole, kind: m.kind } })
     return res.status(200).json({ marks: await listMarks(userId, course) })
   }

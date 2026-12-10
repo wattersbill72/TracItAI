@@ -18,6 +18,8 @@ export interface ShotDto {
   shotNumber: number
   club: string | null
   distanceYards: number | null
+  /** 'gps' = computed from clip GPS and the green mark (issue 059); null = entered. */
+  distanceSource: string | null
   lie: string | null
   shotResult: string | null
   pinDistanceFeet: number | null
@@ -37,6 +39,7 @@ export function shotDto(r: ShotRow): ShotDto {
     shotNumber: r.shotNumber ?? 0,
     club: r.club,
     distanceYards: num(r.distanceYards),
+    distanceSource: r.distanceSource,
     lie: r.lie,
     shotResult: r.shotResult,
     pinDistanceFeet: num(r.pinDistanceFeet),
@@ -125,6 +128,8 @@ export async function saveHoleShots(
   const stored = (x: (typeof list)[number], i: number) => ({
     club: x.club,
     distanceYards: x.distanceYards === null ? null : x.distanceYards.toFixed(1),
+    // The 'gps' label survives a re-save only while the distance is unchanged; any edit makes it user-entered.
+    distanceSource: x.distanceYards !== null && x.distanceYards === num(byNumber.get(x.shotNumber)?.distanceYards ?? null) ? byNumber.get(x.shotNumber)?.distanceSource ?? null : null,
     lie: x.lie,
     shotResult: x.shotResult,
     pinDistanceFeet: x.pinDistanceFeet === null ? null : x.pinDistanceFeet.toFixed(1),

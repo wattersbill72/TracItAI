@@ -23,6 +23,7 @@ export interface ShotDto {
   shotNumber: number
   club: string | null
   distanceYards: number | null
+  distanceSource: string | null
   lie: string | null
   shotResult: string | null
   pinDistanceFeet: number | null

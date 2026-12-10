@@ -86,7 +86,7 @@ export default function HolePage() {
           return (
             <Link key={x.id} to={`/shots/${x.id}`} className={cn('flex items-center justify-between gap-3 px-4 py-3 hover:bg-brand-slate-50 dark:hover:bg-brand-slate-800', untagged && 'bg-amber-50/60 dark:bg-amber-950/30')}>
               <div className="min-w-0 text-sm">
-                <p className="truncate font-medium">Shot {x.shotNumber} · {x.club ?? '?'}{x.distanceYards !== null ? ` · ${x.distanceYards} yds` : ''}{x.shotResult ? ` · ${RESULT_LABELS[x.shotResult]}` : x.lie ? ` · ${LIE_LABELS[x.lie]}` : ''}</p>
+                <p className="truncate font-medium">Shot {x.shotNumber} · {x.club ?? '?'}{x.distanceYards !== null ? ` · ${x.distanceYards} yds${x.distanceSource === 'gps' ? ' (GPS)' : ''}` : ''}{x.shotResult ? ` · ${RESULT_LABELS[x.shotResult]}` : x.lie ? ` · ${LIE_LABELS[x.lie]}` : ''}</p>
                 <p className="flex items-center gap-2 text-xs text-brand-slate-500">
                   {x.hasClip && <Video className="h-3.5 w-3.5" aria-label="Has video" />}
                   {untagged ? <span className="flex items-center gap-1 text-amber-700"><AlertTriangle className="h-3.5 w-3.5" /> No tags yet</span> : `${x.tagCount} tag${x.tagCount === 1 ? '' : 's'}`}
