@@ -14,6 +14,21 @@ interface SearchResult {
   state: string
   cachedLocally: boolean
 }
+interface CatalogResult {
+  courseId: string
+  name: string
+  city: string | null
+  state: string | null
+  totalHoles: number
+  teeCount: number
+  holders: number
+  inLibrary: boolean
+}
+interface SearchResponse {
+  catalog: CatalogResult[]
+  courses: SearchResult[]
+  giUnavailable: boolean
+}
 interface GITee {
   name: string
   color: string
@@ -282,6 +297,8 @@ export default function CourseSetupPage() {
   const [scorecard, setScorecard] = useState<Scorecard | null>(null)
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [pullError, setPullError] = useState<string | null>(null)
+  const navigate = useNavigate()
+  const qc = useQueryClient()
 
   useEffect(() => {
     const t = setTimeout(() => setQ(input.trim()), 400)
@@ -291,7 +308,7 @@ export default function CourseSetupPage() {
   const params = useMemo(() => new URLSearchParams({ q, ...(stateFilter.trim() && { state: stateFilter.trim() }) }), [q, stateFilter])
   const search = useQuery({
     queryKey: ['course-search', params.toString()],
-    queryFn: () => api.get<{ courses: SearchResult[] }>(`/api/courses/search?${params}`),
+    queryFn: () => api.get<SearchResponse>(`/api/courses/search?${params}`),
     enabled: q.length >= 3,
     staleTime: 5 * 60_000,
     retry: false,
@@ -305,6 +322,21 @@ export default function CourseSetupPage() {
       setStep('review')
     } catch (e) {
       setPullError(e instanceof ApiError ? e.message : 'Could not load that course.')
+    } finally {
+      setLoadingId(null)
+    }
+  }
+
+  async function copyCourse(courseId: string, allowDuplicate = false) {
+    setPullError(null)
+    setLoadingId(courseId)
+    try {
+      const r = await api.post<{ course: { id: string } }>('/api/courses/catalog/copy', { courseId, allowDuplicate })
+      await qc.invalidateQueries({ queryKey: ['courses'] })
+      navigate(`/courses/${r.course.id}`)
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'DUPLICATE_COURSE' && typeof e.details.existingId === 'string') navigate(`/courses/${e.details.existingId}`)
+      else setPullError(e instanceof ApiError ? e.message : 'Could not add that course.')
     } finally {
       setLoadingId(null)
     }
@@ -328,9 +360,34 @@ export default function CourseSetupPage() {
             </Alert>
           )}
           {search.isFetching && <p className="text-sm text-brand-slate-500">Searching…</p>}
-          {search.data?.courses.length === 0 && <p className="text-sm text-brand-slate-500">No courses found.</p>}
+          {search.data && search.data.catalog.length === 0 && search.data.courses.length === 0 && (
+            <p className="text-sm text-brand-slate-500">No courses found. Enter it manually; other golfers can then reuse it.</p>
+          )}
+          {search.data?.giUnavailable && <Alert variant="warning">Golf Intelligence is unavailable right now.</Alert>}
+          {search.data && search.data.catalog.length > 0 && (
+            <ul className="divide-y divide-brand-slate-100 dark:divide-brand-slate-700">
+              {search.data.catalog.map((c) => (
+                <li key={c.courseId} className="flex items-center justify-between gap-3 py-3">
+                  <div>
+                    <p className="font-medium">{c.name}</p>
+                    <p className="text-sm text-brand-slate-500">
+                      {[c.city, c.state].filter(Boolean).join(', ')} · {c.totalHoles} holes · {c.teeCount} {c.teeCount === 1 ? 'tee' : 'tees'}
+                      {c.holders > 1 && ` · used by ${c.holders} golfers`}
+                    </p>
+                  </div>
+                  {c.inLibrary ? (
+                    <Badge variant="green">In your library</Badge>
+                  ) : (
+                    <Button size="sm" loading={loadingId === c.courseId} disabled={!!loadingId} onClick={() => void copyCourse(c.courseId)}>
+                      Use this course
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
           <ul className="divide-y divide-brand-slate-100 dark:divide-brand-slate-700">
-            {search.data?.courses.map((c) => (
+            {search.data?.courses?.map((c) => (
               <li key={c.giId} className="flex items-center justify-between gap-3 py-3">
                 <div>
                   <p className="font-medium">{c.name}</p>

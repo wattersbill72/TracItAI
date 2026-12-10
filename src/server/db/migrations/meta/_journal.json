@@ -64,6 +64,13 @@
       "when": 1796838314046,
       "tag": "0008_performance_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796906972794,
+      "tag": "0009_course_catalog_sharing",
+      "breakpoints": true
     }
   ]
 }

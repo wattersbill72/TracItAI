@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, eq, ilike, sql } from 'drizzle-orm'
+import { and, asc, eq, ilike, or, sql, type SQL } from 'drizzle-orm'
 import type { TeeInput } from '../../lib/schemas/course'
 import { db } from '../db'
 import { courseHoles, courses, courseTees } from '../db/schema'
+import { groupCatalog, type CatalogEntry } from './catalogMath'
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -14,6 +15,7 @@ export interface CourseDetail {
   state: string | null
   country: string
   isManuallyEntered: boolean
+  sharedToCatalog: boolean
   createdAt: Date
   tees: {
     id: string
@@ -29,11 +31,17 @@ export interface CourseDetail {
 /** Course owned by `userId`, or null. Every course read goes through here or filters by createdBy. */
 export async function loadCourse(userId: string, courseId: string): Promise<CourseDetail | null> {
   if (!UUID_RE.test(courseId)) return null
-  const [course] = await db
-    .select()
-    .from(courses)
-    .where(and(eq(courses.id, courseId), eq(courses.createdBy, userId)))
-    .limit(1)
+  return loadCourseWhere(courseId, and(eq(courses.id, courseId), eq(courses.createdBy, userId)))
+}
+
+/** A course another user has shared to the catalog (public reference data: course, tee and hole fields only). */
+export async function loadCatalogCourse(courseId: string): Promise<CourseDetail | null> {
+  if (!UUID_RE.test(courseId)) return null
+  return loadCourseWhere(courseId, and(eq(courses.id, courseId), eq(courses.sharedToCatalog, true)))
+}
+
+async function loadCourseWhere(courseId: string, where: SQL | undefined): Promise<CourseDetail | null> {
+  const [course] = await db.select().from(courses).where(where).limit(1)
   if (!course) return null
   const tees = await db.select().from(courseTees).where(eq(courseTees.courseId, courseId)).orderBy(asc(courseTees.createdAt))
   const holes = await db.select().from(courseHoles).where(eq(courseHoles.courseId, courseId)).orderBy(asc(courseHoles.holeNumber))
@@ -45,6 +53,7 @@ export async function loadCourse(userId: string, courseId: string): Promise<Cour
     state: course.state,
     country: course.country,
     isManuallyEntered: course.isManuallyEntered,
+    sharedToCatalog: course.sharedToCatalog,
     createdAt: course.createdAt,
     tees: tees.map((t) => ({
       id: t.id,
@@ -144,4 +153,52 @@ export async function recomputeTeeTotal(teeId: string): Promise<void> {
       select case when count(*) = count(yards) then sum(yards)::int else null end
       from course_holes where tee_id = ${teeId}
     ) where id = ${teeId}`)
+}
+
+/** Catalog search across users: shared courses plus the caller's own, matching name (and state). Capped at 200 rows. */
+export async function searchCatalog(userId: string, q: string, state?: string): Promise<CatalogEntry[]> {
+  const esc = (v: string) => v.replace(/[%_\\]/g, '\\$&')
+  const rows = await db
+    .select({
+      id: courses.id,
+      name: courses.name,
+      city: courses.city,
+      state: courses.state,
+      totalHoles: courses.totalHoles,
+      createdBy: courses.createdBy,
+      createdAt: courses.createdAt,
+      teeCount: sql<number>`(select count(*)::int from course_tees t where t.course_id = ${courses.id})`,
+    })
+    .from(courses)
+    .where(
+      and(
+        ilike(courses.name, `%${esc(q)}%`),
+        state ? ilike(courses.state, esc(state)) : undefined,
+        or(eq(courses.sharedToCatalog, true), eq(courses.createdBy, userId)),
+      ),
+    )
+    .limit(200)
+  return groupCatalog(rows.filter((r) => r.teeCount > 0), userId)
+}
+
+/** Copies a shared course into the caller's library. Hole modification flags are not carried over. */
+export async function copyFromCatalog(userId: string, sourceId: string): Promise<string | null> {
+  const src = await loadCatalogCourse(sourceId)
+  if (!src || src.tees.length === 0) return null
+  return insertCourse(userId, {
+    name: src.name,
+    city: src.city ?? '',
+    state: src.state ?? '',
+    country: src.country,
+    giId: null,
+    manual: true,
+    tees: src.tees.map((t) => ({
+      name: t.name,
+      color: t.color,
+      totalYards: t.totalYards,
+      courseRating: t.rating,
+      slopeRating: t.slope,
+      holes: t.holes.map((h) => ({ number: h.number, par: h.par, yards: h.yards, handicapIndex: h.handicapIndex })),
+    })),
+  })
 }

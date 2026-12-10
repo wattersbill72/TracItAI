@@ -21,7 +21,8 @@ const envSchema = z.object({
   CRON_SECRET: z.string().min(16).optional(),
   /** Feature flag for the Arccos integration. Off until Arccos grants API access and arccosService is implemented. */
   ARCCOS_ENABLED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
-  GOLF_INTELLIGENCE_API_KEY: z.string().min(1),
+  /** Optional: unset (or 'dev-placeholder') disables Golf Intelligence; the shared course catalog and manual entry still work. */
+  GOLF_INTELLIGENCE_API_KEY: z.string().min(1).optional(),
   GOLF_INTELLIGENCE_BASE_URL: z.string().url().default('https://api.golfintelligence.com'),
   APP_URL: z.string().url(),
 })

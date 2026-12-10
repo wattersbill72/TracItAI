@@ -67,6 +67,7 @@ export const courseUpdateSchema = z
     name: z.string().trim().min(1).max(120).optional(),
     city: z.string().trim().min(1).max(80).optional(),
     state: z.string().trim().min(1).max(40).optional(),
+    sharedToCatalog: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 0)
 

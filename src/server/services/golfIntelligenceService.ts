@@ -49,6 +49,9 @@ export class GIUnavailableError extends Error {
 // ── Client ───────────────────────────────────────────────────────────────────
 
 const DEV_PLACEHOLDER_KEY = 'dev-placeholder'
+
+/** True when a real key is configured. */
+export const giConfigured = (): boolean => !!env.GOLF_INTELLIGENCE_API_KEY && env.GOLF_INTELLIGENCE_API_KEY !== DEV_PLACEHOLDER_KEY
 const TIMEOUT_MS = 10_000
 
 type Json = Record<string, unknown>
@@ -127,7 +130,7 @@ export function normalizeScorecard(body: Json, giId: string): GIScorecard {
 
 /** Free endpoint. Returns [] when no real key is configured (local dev). */
 export async function searchCourses(query: string, state?: string): Promise<GICourseSearchResult[]> {
-  if (env.GOLF_INTELLIGENCE_API_KEY === DEV_PLACEHOLDER_KEY) return []
+  if (!giConfigured()) return []
   const params = new URLSearchParams({ name: query })
   if (state) params.set('state', state)
   return normalizeSearch(await giFetch('search', `/v1/courses?${params}`))
@@ -135,7 +138,7 @@ export async function searchCourses(query: string, state?: string): Promise<GICo
 
 /** Costs one credit. Callers should go through getScorecardCached. */
 export async function getCourseScorecard(giCourseId: string): Promise<GIScorecard> {
-  if (env.GOLF_INTELLIGENCE_API_KEY === DEV_PLACEHOLDER_KEY) throw new GIUnavailableError('not_configured')
+  if (!giConfigured()) throw new GIUnavailableError('not_configured')
   const body = await giFetch('scorecard', `/v1/courses/${encodeURIComponent(giCourseId)}/scorecard`)
   return normalizeScorecard(body, giCourseId)
 }

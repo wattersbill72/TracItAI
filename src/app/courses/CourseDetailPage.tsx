@@ -29,6 +29,7 @@ interface Course {
   city: string | null
   state: string | null
   isManuallyEntered: boolean
+  sharedToCatalog: boolean
   tees: Tee[]
 }
 
@@ -109,6 +110,15 @@ export default function CourseDetailPage() {
         <div>
           <h1 className="text-2xl font-bold">{course.name}</h1>
           <p className="text-brand-slate-500">{[course.city, course.state].filter(Boolean).join(', ')}</p>
+          <label className="mt-2 flex items-center gap-2 text-sm text-brand-slate-500">
+            <input
+              type="checkbox"
+              checked={course.sharedToCatalog}
+              disabled={run.isPending}
+              onChange={(e) => run.mutate(() => api.put(`/api/courses/${id}`, { sharedToCatalog: e.target.checked }))}
+            />
+            Share this course with other golfers (scorecard only)
+          </label>
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={() => open({ kind: 'course' })}>

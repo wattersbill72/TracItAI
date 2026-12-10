@@ -1,0 +1,1 @@
+ALTER TABLE "courses" ADD COLUMN "shared_to_catalog" boolean DEFAULT true NOT NULL;

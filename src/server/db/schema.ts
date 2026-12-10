@@ -174,6 +174,8 @@ export const courses = pgTable(
     country: text('country').notNull().default('USA'),
     totalHoles: integer('total_holes').notNull().default(18),
     isManuallyEntered: boolean('is_manually_entered').notNull().default(false),
+    // Visible to other users' course search and copy (issue 056). Only course, tee and hole data is exposed.
+    sharedToCatalog: boolean('shared_to_catalog').notNull().default(true),
     createdBy: uuid('created_by')
       .notNull()
       .references(() => users.id),

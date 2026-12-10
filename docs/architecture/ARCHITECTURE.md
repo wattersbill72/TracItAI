@@ -238,6 +238,7 @@ CREATE TABLE password_reset_tokens (
 | `cv.job_completed` | Modal job returned | user_id, clip_id, duration_ms, confidence |
 | `course.api_lookup` | Golf Intelligence API called | user_id, course_name, found (bool) |
 | `course.manual_entry` | Course entered manually | user_id, course_name |
+| `course.catalog_copy` | Course copied from the shared catalog | user_id, course_name |
 | `error.api` | Vercel Function throws | path, error_code, user_id, timestamp |
 
 ### Telemetry schema
