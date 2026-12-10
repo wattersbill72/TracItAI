@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, eq, ilike, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, ilike, or, sql, type AnyColumn, type SQL } from 'drizzle-orm'
 import type { TeeInput } from '../../lib/schemas/course'
 import { db } from '../db'
-import { courseHoles, courses, courseTees } from '../db/schema'
-import { groupCatalog, type CatalogEntry } from './catalogMath'
+import { courseHoles, courses, courseTees, holeMarks } from '../db/schema'
+import { groupCatalog, norm, type CatalogEntry } from './catalogMath'
+import { effectiveMarks, type EffectiveMark } from './markMath'
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -201,4 +202,43 @@ export async function copyFromCatalog(userId: string, sourceId: string): Promise
       holes: t.holes.map((h) => ({ number: h.number, par: h.par, yards: h.yards, handicapIndex: h.handicapIndex })),
     })),
   })
+}
+
+// ── Hole marks (issue 058) ───────────────────────────────────────────────────
+
+const normSql = (col: AnyColumn) => sql`lower(regexp_replace(btrim(coalesce(${col}, '')), '\\s+', ' ', 'g'))`
+
+/** Marks that apply to this user's course: their own, plus positions two or more golfers agree on. */
+export async function listMarks(userId: string, course: CourseDetail): Promise<EffectiveMark[]> {
+  const own = await db.select().from(holeMarks).where(and(eq(holeMarks.userId, userId), eq(holeMarks.courseId, course.id)))
+  const pooled = await db
+    .select({ userId: holeMarks.userId, holeNumber: holeMarks.holeNumber, kind: holeMarks.kind, teeName: holeMarks.teeName, lat: holeMarks.lat, lon: holeMarks.lon })
+    .from(holeMarks)
+    .innerJoin(courses, eq(courses.id, holeMarks.courseId))
+    .where(
+      and(
+        sql`${normSql(courses.name)} = ${norm(course.name)}`,
+        sql`${normSql(courses.city)} = ${norm(course.city)}`,
+        sql`${normSql(courses.state)} = ${norm(course.state)}`,
+        or(eq(courses.sharedToCatalog, true), eq(holeMarks.userId, userId)),
+      ),
+    )
+  return effectiveMarks(own, pooled)
+}
+
+export async function saveMark(userId: string, courseId: string, m: { hole: number; kind: 'tee' | 'green'; teeName: string; lat: number; lon: number; accuracyM: number }): Promise<void> {
+  const teeName = m.kind === 'green' ? '' : m.teeName
+  await db
+    .insert(holeMarks)
+    .values({ userId, courseId, holeNumber: m.hole, kind: m.kind, teeName, lat: m.lat, lon: m.lon, accuracyM: m.accuracyM })
+    .onConflictDoUpdate({
+      target: [holeMarks.userId, holeMarks.courseId, holeMarks.holeNumber, holeMarks.kind, holeMarks.teeName],
+      set: { lat: m.lat, lon: m.lon, accuracyM: m.accuracyM, markedAt: new Date() },
+    })
+}
+
+export async function deleteMark(userId: string, courseId: string, hole: number, kind: 'tee' | 'green', teeName: string): Promise<void> {
+  await db
+    .delete(holeMarks)
+    .where(and(eq(holeMarks.userId, userId), eq(holeMarks.courseId, courseId), eq(holeMarks.holeNumber, hole), eq(holeMarks.kind, kind), eq(holeMarks.teeName, kind === 'green' ? '' : teeName)))
 }

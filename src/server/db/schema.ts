@@ -8,6 +8,7 @@ import {
   integer,
   bigint,
   numeric,
+  doublePrecision,
   date,
   jsonb,
   index,
@@ -17,6 +18,7 @@ import { relations } from 'drizzle-orm'
 
 // ── Enums ────────────────────────────────────────────────────────────────────
 
+export const holeMarkKindEnum = pgEnum('hole_mark_kind', ['tee', 'green'])
 export const roleEnum = pgEnum('role', ['admin', 'user'])
 export const waitlistStatusEnum = pgEnum('waitlist_status', ['pending', 'invited', 'rejected'])
 export const sessionTypeEnum = pgEnum('session_type', ['round', 'range', 'short_game'])
@@ -503,6 +505,32 @@ export const sgBaseline = pgTable(
   },
   (table) => ({
     lieDist: unique('uq_sg_baseline_lie_distance').on(table.lie, table.distanceYards),
+  }),
+)
+
+// GPS marks of tee boxes and greens (issue 058). Per user and course copy; shared positions are derived by consensus
+// across users holding the same course (name + city + state). tee_name is '' for greens.
+export const holeMarks = pgTable(
+  'hole_marks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => courses.id, { onDelete: 'cascade' }),
+    holeNumber: integer('hole_number').notNull(),
+    kind: holeMarkKindEnum('kind').notNull(),
+    teeName: text('tee_name').notNull().default(''),
+    lat: doublePrecision('lat').notNull(),
+    lon: doublePrecision('lon').notNull(),
+    accuracyM: doublePrecision('accuracy_m').notNull(),
+    markedAt: timestamp('marked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    oneMarkPerSpot: unique('uq_hole_marks_spot').on(table.userId, table.courseId, table.holeNumber, table.kind, table.teeName),
+    courseIdx: index('idx_hole_marks_course').on(table.courseId),
   }),
 )
 

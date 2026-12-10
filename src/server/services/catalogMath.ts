@@ -24,7 +24,7 @@ export interface CatalogEntry {
   inLibrary: boolean
 }
 
-const norm = (s: string | null) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
+export const norm = (s: string | null) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
 export const catalogKey = (r: { name: string; city: string | null; state: string | null }) =>
   `${norm(r.name)}|${norm(r.city)}|${norm(r.state)}`
 

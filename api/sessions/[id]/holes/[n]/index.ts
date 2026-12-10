@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from 'drizzle-orm'
 import { db } from '../../../../../src/server/db'
-import { clips, holeSummaries, shotClips, shotTags, shots } from '../../../../../src/server/db/schema'
+import { clips, courseTees, holeSummaries, shotClips, shotTags, shots } from '../../../../../src/server/db/schema'
 import { withAuth } from '../../../../../src/server/middleware/auth'
 import { loadOwnedSession, loadRoundHoles, notDraft, param, shotDto } from '../../../../../src/server/services/shotService'
 
@@ -34,11 +34,14 @@ export default withAuth(async (req, res) => {
     sg.aroundGreen += Number(s.sgAroundGreen ?? 0)
     sg.putting += Number(s.sgPutting ?? 0)
   }
+  const [tee] = session.teeId ? await db.select({ name: courseTees.teeName }).from(courseTees).where(eq(courseTees.id, session.teeId)).limit(1) : []
   const prev = holes.find((h) => h.number === n - 1)
   const next = holes.find((h) => h.number === n + 1)
   return res.status(200).json({
     hole: {
       number: hole.number,
+      courseId: session.courseId,
+      teeName: tee?.name ?? null,
       par: hole.par,
       yards: hole.yards,
       summary: summary ? { score: summary.score, fairwayHit: summary.fairwayHit, fairwayMissDirection: summary.fairwayMissDirection, gir: summary.gir, putts: summary.putts, penaltyStrokes: summary.penaltyStrokes } : null,

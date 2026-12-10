@@ -239,6 +239,7 @@ CREATE TABLE password_reset_tokens (
 | `course.api_lookup` | Golf Intelligence API called | user_id, course_name, found (bool) |
 | `course.manual_entry` | Course entered manually | user_id, course_name |
 | `course.catalog_copy` | Course copied from the shared catalog | user_id, course_name |
+| `course.hole_marked` | Tee or green marked with GPS | user_id, hole, kind |
 | `error.api` | Vercel Function throws | path, error_code, user_id, timestamp |
 
 ### Telemetry schema

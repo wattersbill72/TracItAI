@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ChevronLeft, ChevronRight, Video } from 'lucide-react'
 import { Badge, Button, Card, EmptyState } from '@/components/ui'
 import PageSkeleton from '@/components/PageSkeleton'
+import HoleMarker from '@/components/courses/HoleMarker'
 import QueryError from '@/components/QueryError'
 import { LIE_LABELS, RESULT_LABELS, getHole } from '@/lib/roundApi'
 import { fmtSG, fmtToPar } from '@/lib/roundStats'
@@ -70,6 +71,13 @@ export default function HolePage() {
         )}
         <Link to={`/rounds/${id}/enter?hole=${h.number}`}><Button size="sm" variant="secondary">Edit hole summary</Button></Link>
       </Card>
+
+      {h.courseId && (
+        <Card className="space-y-2">
+          <p className="text-sm font-medium">Mark this hole with GPS</p>
+          <HoleMarker courseId={h.courseId} hole={h.number} teeName={h.teeName} />
+        </Card>
+      )}
 
       <Card className="divide-y divide-brand-slate-100 p-0 dark:divide-brand-slate-700">
         {h.shots.length === 0 && <EmptyState title="No shots recorded for this hole" action={{ label: 'Add shots', onClick: () => navigate(`/rounds/${id}/enter`) }} />}

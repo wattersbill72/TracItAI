@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Badge, Button, Card, Input, Modal, Spinner, Table } from '@/components/ui'
 import { ApiError, api } from '@/lib/api'
+import HoleMarker from '@/components/courses/HoleMarker'
 import { toInt } from './holeRows'
 import { TTL } from '@/lib/queryTtl'
 
@@ -168,6 +169,7 @@ export default function CourseDetailPage() {
           { key: 'par', label: 'Par' },
           { key: 'yards', label: 'Yards', render: (h) => h.yards ?? '—' },
           { key: 'handicapIndex', label: 'HCP', render: (h) => h.handicapIndex ?? '—' },
+          { key: 'gps', label: 'GPS marks', render: (h) => <HoleMarker compact courseId={course.id} hole={h.number} teeName={tee.name} /> },
           {
             key: 'actions',
             label: '',

@@ -139,7 +139,7 @@
 | 057 | `issue-057-scorecard-photo.md` | Scorecard photo extraction (Nova image input) | 056 |
 | 058 | `issue-058-hole-marking.md` | Tee and green marking with GPS; consensus sharing | 056 |
 | 059 | `issue-059-gps-auto-distance.md` | Automatic shot distance from GoPro GPS | 028, 058 |
-| 060 | `issue-060-apple-maps.md` | Apple Maps (MapKit JS) map and course lookup | 058 |
+| 060 | `issue-060-usgs-satellite-map.md` | USGS satellite map with MapLibre; mark adjustment | 058 |
 
 ---
 

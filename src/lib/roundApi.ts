@@ -92,6 +92,8 @@ export const updateRound = (id: string, body: RoundEdit) => api.put<RoundDetail>
 
 export interface HoleView {
   number: number
+  courseId: string | null
+  teeName: string | null
   par: number
   yards: number | null
   summary: { score: number | null; fairwayHit: boolean | null; fairwayMissDirection: string | null; gir: boolean | null; putts: number | null; penaltyStrokes: number } | null
